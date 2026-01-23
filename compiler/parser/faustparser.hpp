@@ -146,36 +146,37 @@
      FSTRING = 362,
      IDENT = 363,
      EXTRA = 364,
-     DECLARE = 365,
-     CASE = 366,
-     ARROW = 367,
-     ASSERTBOUNDS = 368,
-     LOWEST = 369,
-     HIGHEST = 370,
-     FLOATMODE = 371,
-     DOUBLEMODE = 372,
-     QUADMODE = 373,
-     FIXEDPOINTMODE = 374,
-     BDOC = 375,
-     EDOC = 376,
-     BEQN = 377,
-     EEQN = 378,
-     BDGM = 379,
-     EDGM = 380,
-     BLST = 381,
-     ELST = 382,
-     BMETADATA = 383,
-     EMETADATA = 384,
-     DOCCHAR = 385,
-     NOTICE = 386,
-     LISTING = 387,
-     LSTTRUE = 388,
-     LSTFALSE = 389,
-     LSTDEPENDENCIES = 390,
-     LSTMDOCTAGS = 391,
-     LSTDISTRIBUTED = 392,
-     LSTEQ = 393,
-     LSTQ = 394
+     KWARG = 365,
+     DECLARE = 366,
+     CASE = 367,
+     ARROW = 368,
+     ASSERTBOUNDS = 369,
+     LOWEST = 370,
+     HIGHEST = 371,
+     FLOATMODE = 372,
+     DOUBLEMODE = 373,
+     QUADMODE = 374,
+     FIXEDPOINTMODE = 375,
+     BDOC = 376,
+     EDOC = 377,
+     BEQN = 378,
+     EEQN = 379,
+     BDGM = 380,
+     EDGM = 381,
+     BLST = 382,
+     ELST = 383,
+     BMETADATA = 384,
+     EMETADATA = 385,
+     DOCCHAR = 386,
+     NOTICE = 387,
+     LISTING = 388,
+     LSTTRUE = 389,
+     LSTFALSE = 390,
+     LSTDEPENDENCIES = 391,
+     LSTMDOCTAGS = 392,
+     LSTDISTRIBUTED = 393,
+     LSTEQ = 394,
+     LSTQ = 395
    };
 #endif
 /* Tokens.  */
@@ -286,43 +287,44 @@
 #define FSTRING 362
 #define IDENT 363
 #define EXTRA 364
-#define DECLARE 365
-#define CASE 366
-#define ARROW 367
-#define ASSERTBOUNDS 368
-#define LOWEST 369
-#define HIGHEST 370
-#define FLOATMODE 371
-#define DOUBLEMODE 372
-#define QUADMODE 373
-#define FIXEDPOINTMODE 374
-#define BDOC 375
-#define EDOC 376
-#define BEQN 377
-#define EEQN 378
-#define BDGM 379
-#define EDGM 380
-#define BLST 381
-#define ELST 382
-#define BMETADATA 383
-#define EMETADATA 384
-#define DOCCHAR 385
-#define NOTICE 386
-#define LISTING 387
-#define LSTTRUE 388
-#define LSTFALSE 389
-#define LSTDEPENDENCIES 390
-#define LSTMDOCTAGS 391
-#define LSTDISTRIBUTED 392
-#define LSTEQ 393
-#define LSTQ 394
+#define KWARG 365
+#define DECLARE 366
+#define CASE 367
+#define ARROW 368
+#define ASSERTBOUNDS 369
+#define LOWEST 370
+#define HIGHEST 371
+#define FLOATMODE 372
+#define DOUBLEMODE 373
+#define QUADMODE 374
+#define FIXEDPOINTMODE 375
+#define BDOC 376
+#define EDOC 377
+#define BEQN 378
+#define EEQN 379
+#define BDGM 380
+#define EDGM 381
+#define BLST 382
+#define ELST 383
+#define BMETADATA 384
+#define EMETADATA 385
+#define DOCCHAR 386
+#define NOTICE 387
+#define LISTING 388
+#define LSTTRUE 389
+#define LSTFALSE 390
+#define LSTDEPENDENCIES 391
+#define LSTMDOCTAGS 392
+#define LSTDISTRIBUTED 393
+#define LSTEQ 394
+#define LSTQ 395
 
 
 
 
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 typedef union YYSTYPE
-#line 103 "faustparser.y"
+#line 284 "faustparser.y"
 {
     Tree exp;
     char* str;
@@ -331,7 +333,7 @@ typedef union YYSTYPE
     int numvariant;
 }
 /* Line 1529 of yacc.c.  */
-#line 335 "faustparser.hpp"
+#line 337 "faustparser.hpp"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1

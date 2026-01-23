@@ -98,6 +98,187 @@ inline Tree unquote(char* str)
     //----------------------------------------------
 }
 
+//----------------------------------------------------------
+// Keyword argument helper functions
+//----------------------------------------------------------
+static Tree buildHSliderFromKwargs(Tree label, Tree kwargs)
+{
+    Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
+
+    // Process keyword arguments (list is in reverse order from parsing)
+    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
+        Tree pair = hd(kw);
+        const char* name = tree2str(hd(pair));
+        if (!name) {
+            throw faustexception("hslider: invalid keyword argument");
+        }
+        Tree value = tl(pair);
+
+        if (strcmp(name, "init") == 0) init = value;
+        else if (strcmp(name, "min") == 0) min = value;
+        else if (strcmp(name, "max") == 0) max = value;
+        else if (strcmp(name, "step") == 0) step = value;
+        else {
+            stringstream error;
+            error << FAUSTfilename << ":" << FAUSTlineno
+                  << " : ERROR : hslider: unknown keyword '" << name << "'\n"
+                  << "Valid keywords are: init, min, max, step";
+            throw faustexception(error.str());
+        }
+    }
+
+    // Check required arguments
+    if (!init || !min || !max || !step) {
+        stringstream error;
+        error << FAUSTfilename << ":" << FAUSTlineno
+              << " : ERROR : hslider: missing required keyword argument(s)\n"
+              << "Required keywords are: init, min, max, step";
+        throw faustexception(error.str());
+    }
+
+    return boxHSlider(label, init, min, max, step);
+}
+
+static Tree buildVSliderFromKwargs(Tree label, Tree kwargs)
+{
+    Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
+
+    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
+        Tree pair = hd(kw);
+        const char* name = tree2str(hd(pair));
+        if (!name) {
+            throw faustexception("vslider: invalid keyword argument");
+        }
+        Tree value = tl(pair);
+
+        if (strcmp(name, "init") == 0) init = value;
+        else if (strcmp(name, "min") == 0) min = value;
+        else if (strcmp(name, "max") == 0) max = value;
+        else if (strcmp(name, "step") == 0) step = value;
+        else {
+            stringstream error;
+            error << FAUSTfilename << ":" << FAUSTlineno
+                  << " : ERROR : vslider: unknown keyword '" << name << "'\n"
+                  << "Valid keywords are: init, min, max, step";
+            throw faustexception(error.str());
+        }
+    }
+
+    if (!init || !min || !max || !step) {
+        stringstream error;
+        error << FAUSTfilename << ":" << FAUSTlineno
+              << " : ERROR : vslider: missing required keyword argument(s)\n"
+              << "Required keywords are: init, min, max, step";
+        throw faustexception(error.str());
+    }
+
+    return boxVSlider(label, init, min, max, step);
+}
+
+static Tree buildNumEntryFromKwargs(Tree label, Tree kwargs)
+{
+    Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
+
+    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
+        Tree pair = hd(kw);
+        const char* name = tree2str(hd(pair));
+        if (!name) {
+            throw faustexception("nentry: invalid keyword argument");
+        }
+        Tree value = tl(pair);
+
+        if (strcmp(name, "init") == 0) init = value;
+        else if (strcmp(name, "min") == 0) min = value;
+        else if (strcmp(name, "max") == 0) max = value;
+        else if (strcmp(name, "step") == 0) step = value;
+        else {
+            stringstream error;
+            error << FAUSTfilename << ":" << FAUSTlineno
+                  << " : ERROR : nentry: unknown keyword '" << name << "'\n"
+                  << "Valid keywords are: init, min, max, step";
+            throw faustexception(error.str());
+        }
+    }
+
+    if (!init || !min || !max || !step) {
+        stringstream error;
+        error << FAUSTfilename << ":" << FAUSTlineno
+              << " : ERROR : nentry: missing required keyword argument(s)\n"
+              << "Required keywords are: init, min, max, step";
+        throw faustexception(error.str());
+    }
+
+    return boxNumEntry(label, init, min, max, step);
+}
+
+static Tree buildHBargraphFromKwargs(Tree label, Tree kwargs)
+{
+    Tree min = nullptr, max = nullptr;
+
+    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
+        Tree pair = hd(kw);
+        const char* name = tree2str(hd(pair));
+        if (!name) {
+            throw faustexception("hbargraph: invalid keyword argument");
+        }
+        Tree value = tl(pair);
+
+        if (strcmp(name, "min") == 0) min = value;
+        else if (strcmp(name, "max") == 0) max = value;
+        else {
+            stringstream error;
+            error << FAUSTfilename << ":" << FAUSTlineno
+                  << " : ERROR : hbargraph: unknown keyword '" << name << "'\n"
+                  << "Valid keywords are: min, max";
+            throw faustexception(error.str());
+        }
+    }
+
+    if (!min || !max) {
+        stringstream error;
+        error << FAUSTfilename << ":" << FAUSTlineno
+              << " : ERROR : hbargraph: missing required keyword argument(s)\n"
+              << "Required keywords are: min, max";
+        throw faustexception(error.str());
+    }
+
+    return boxHBargraph(label, min, max);
+}
+
+static Tree buildVBargraphFromKwargs(Tree label, Tree kwargs)
+{
+    Tree min = nullptr, max = nullptr;
+
+    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
+        Tree pair = hd(kw);
+        const char* name = tree2str(hd(pair));
+        if (!name) {
+            throw faustexception("vbargraph: invalid keyword argument");
+        }
+        Tree value = tl(pair);
+
+        if (strcmp(name, "min") == 0) min = value;
+        else if (strcmp(name, "max") == 0) max = value;
+        else {
+            stringstream error;
+            error << FAUSTfilename << ":" << FAUSTlineno
+                  << " : ERROR : vbargraph: unknown keyword '" << name << "'\n"
+                  << "Valid keywords are: min, max";
+            throw faustexception(error.str());
+        }
+    }
+
+    if (!min || !max) {
+        stringstream error;
+        error << FAUSTfilename << ":" << FAUSTlineno
+              << " : ERROR : vbargraph: missing required keyword argument(s)\n"
+              << "Required keywords are: min, max";
+        throw faustexception(error.str());
+    }
+
+    return boxVBargraph(label, min, max);
+}
+
 %}
 
 %union {
@@ -234,6 +415,7 @@ inline Tree unquote(char* str)
 %token FSTRING
 %token IDENT
 %token EXTRA
+%token KWARG
 
 %token DECLARE
 
@@ -297,6 +479,9 @@ inline Tree unquote(char* str)
 %type <exp> argument
 %type <exp> number
 %type <exp> arglist
+%type <exp> kwname
+%type <exp> kwarg
+%type <exp> kwarglist
 
 %type <exp> ident
 %type <exp> name
@@ -651,6 +836,20 @@ arglist         : argument                      { $$ = cons($1,gGlobal->nil); }
                 | arglist PAR argument          { $$ = cons($3,$1); }
                 ;
 
+kwname          : KWARG                         {
+                    // Strip trailing colon from keyword name
+                    std::string name(FAUSTtext, strlen(FAUSTtext) - 1);
+                    $$ = tree(name.c_str());
+                }
+                ;
+
+kwarg           : kwname argument               { $$ = cons($1, $2); }
+                ;
+
+kwarglist       : kwarg                         { $$ = cons($1, gGlobal->nil); }
+                | kwarglist PAR kwarg           { $$ = cons($3, $1); }
+                ;
+
 argument        : argument SEQ argument          { $$ = boxSeq($1,$3); }
                 | argument SPLIT argument        { $$ = boxSplit($1,$3); }
                 | argument MIX argument          { $$ = boxMerge($1,$3); }
@@ -715,12 +914,18 @@ checkbox        : CHECKBOX LPAR uqstring RPAR    { $$ = boxCheckbox($3); }
 
 vslider         : VSLIDER LPAR uqstring PAR argument PAR argument PAR argument PAR argument RPAR
                                                 { $$ = boxVSlider($3,$5,$7,$9,$11); }
+                | VSLIDER LPAR uqstring PAR kwarglist RPAR
+                                                { $$ = buildVSliderFromKwargs($3, $5); }
                 ;
 hslider         : HSLIDER LPAR uqstring PAR argument PAR argument PAR argument PAR argument RPAR
                                                 { $$ = boxHSlider($3,$5,$7,$9,$11); }
+                | HSLIDER LPAR uqstring PAR kwarglist RPAR
+                                                { $$ = buildHSliderFromKwargs($3, $5); }
                 ;
 nentry          : NENTRY LPAR uqstring PAR argument PAR argument PAR argument PAR argument RPAR
                                                 { $$ = boxNumEntry($3,$5,$7,$9,$11); }
+                | NENTRY LPAR uqstring PAR kwarglist RPAR
+                                                { $$ = buildNumEntryFromKwargs($3, $5); }
                 ;
 vgroup          : VGROUP LPAR uqstring PAR expression RPAR
                                                 { $$ = boxVGroup($3, $5); }
@@ -734,9 +939,13 @@ tgroup          : TGROUP LPAR uqstring PAR expression RPAR
 
 vbargraph       : VBARGRAPH LPAR uqstring PAR argument PAR argument RPAR
                                                 { $$ = boxVBargraph($3,$5,$7); }
+                | VBARGRAPH LPAR uqstring PAR kwarglist RPAR
+                                                { $$ = buildVBargraphFromKwargs($3, $5); }
                 ;
 hbargraph       : HBARGRAPH LPAR uqstring PAR argument PAR argument RPAR
                                                 { $$ = boxHBargraph($3,$5,$7); }
+                | HBARGRAPH LPAR uqstring PAR kwarglist RPAR
+                                                { $$ = buildHBargraphFromKwargs($3, $5); }
                 ;
 soundfile       : SOUNDFILE LPAR uqstring PAR argument RPAR
                                                 { $$ = boxSoundfile($3,$5); }

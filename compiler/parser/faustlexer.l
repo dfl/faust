@@ -230,6 +230,7 @@ NSID     {ID}("::"{ID})*
 
 
 "::"{NSID}       return IDENT;
+{ID}":"          return KWARG;
 {NSID}           return IDENT;
 
 "\""[^\"]*"\""   return STRING;
