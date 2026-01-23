@@ -117,6 +117,13 @@ LIBFAUST_API bool isBoxSlot(Tree t, int* id);
 LIBFAUST_API bool isBoxSymbolic(Tree t, Tree& slot, Tree& body);
 
 /*****************************************************************************
+                        Keyword Arguments
+*****************************************************************************/
+
+Tree boxKwArg(Tree name, Tree value);
+bool isBoxKwArg(Tree t, Tree& name, Tree& value);
+
+/*****************************************************************************
                               Composition of Boxes
 *****************************************************************************/
 

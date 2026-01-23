@@ -272,6 +272,7 @@ global::global()
     BOXROUTE         = symbol("BoxRoute");
     BOXWIRE          = symbol("BoxWire");
     BOXSLOT          = symbol("BoxSlot");
+    BOXKWARG         = symbol("BoxKwArg");
     BOXSYMBOLIC      = symbol("BoxSymbolic");
     BOXSEQ           = symbol("BoxSeq");
     BOXPAR           = symbol("BoxPar");

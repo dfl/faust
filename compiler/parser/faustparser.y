@@ -113,12 +113,15 @@ static void parseKwargs(Tree kwargs, KwSpec* specs, int nspecs, const char* widg
 {
     // Process keyword arguments
     for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
-        Tree pair = hd(kw);
-        const char* name = tree2str(hd(pair));
-        if (!name) {
+        Tree kwargNode = hd(kw);
+        Tree nameTree, value;
+        if (!isBoxKwArg(kwargNode, nameTree, value)) {
             throw faustexception(string(widget) + ": invalid keyword argument");
         }
-        Tree value = tl(pair);
+        const char* name;
+        if (!isBoxIdent(nameTree, &name)) {
+            throw faustexception(string(widget) + ": invalid keyword name");
+        }
 
         bool found = false;
         for (int i = 0; i < nspecs; i++) {
@@ -750,16 +753,18 @@ name            : IDENT                         { $$ = tree(FAUSTtext); setUsePr
 
 arglist         : argument                      { $$ = cons($1,gGlobal->nil); }
                 | arglist PAR argument          { $$ = cons($3,$1); }
+                | arglist PAR kwarg             { $$ = cons($3,$1); }
+                | kwarg                         { $$ = cons($1,gGlobal->nil); }
                 ;
 
 kwname          : KWARG                         {
                     // Strip trailing colon from keyword name
                     std::string name(FAUSTtext, strlen(FAUSTtext) - 1);
-                    $$ = tree(name.c_str());
+                    $$ = boxIdent(name.c_str());
                 }
                 ;
 
-kwarg           : kwname argument               { $$ = cons($1, $2); }
+kwarg           : kwname argument               { $$ = boxKwArg($1, $2); }
                 ;
 
 kwarglist       : kwarg                         { $$ = cons($1, gGlobal->nil); }

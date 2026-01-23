@@ -375,6 +375,7 @@ struct global {
     Sym BOXROUTE;
     Sym BOXWIRE;
     Sym BOXSLOT;
+    Sym BOXKWARG;
     Sym BOXSYMBOLIC;
     Sym BOXSEQ;
     Sym BOXPAR;

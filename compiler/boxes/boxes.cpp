@@ -185,6 +185,20 @@ LIBFAUST_API bool isBoxSymbolic(Tree t, Tree& slot, Tree& body)
 }
 
 /*****************************************************************************
+                        Keyword Arguments
+*****************************************************************************/
+
+Tree boxKwArg(Tree name, Tree value)
+{
+    return tree(gGlobal->BOXKWARG, name, value);
+}
+
+bool isBoxKwArg(Tree t, Tree& name, Tree& value)
+{
+    return isTree(t, gGlobal->BOXKWARG, name, value);
+}
+
+/*****************************************************************************
                               Composition of Boxes
 *****************************************************************************/
 
