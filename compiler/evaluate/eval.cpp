@@ -52,6 +52,7 @@
 
 #include <vector>
 #include <map>
+#include <set>
 #include <algorithm>
 
 using namespace std;
@@ -1180,9 +1181,7 @@ static Tree nwires(int n)
                         Keyword Argument Handling
 *****************************************************************************/
 
-/**
- * Check if an argument list contains any keyword arguments.
- */
+// Check if argument list contains any keyword arguments
 static bool hasKwArgs(Tree larg)
 {
     Tree name, value;
@@ -1192,66 +1191,46 @@ static bool hasKwArgs(Tree larg)
     return false;
 }
 
-/**
- * Extract parameter names from a nested abstraction chain.
- * Returns list of parameter identifiers in declaration order.
- */
-static Tree extractParamNames(Tree abstr)
+// Extract parameter names from nested abstraction chain, in declaration order
+static vector<string> extractParamNames(Tree abstr)
 {
-    Tree result = gGlobal->nil;
-    Tree current = abstr;
+    vector<string> params;
     Tree id, body;
-
-    while (isBoxAbstr(current, id, body)) {
-        result = cons(id, result);
-        current = body;
+    while (isBoxAbstr(abstr, id, body)) {
+        const char* name;
+        if (isBoxIdent(id, &name)) params.push_back(name);
+        abstr = body;
     }
-
-    // Reverse to get declaration order
-    Tree reversed = gGlobal->nil;
-    while (!isNil(result)) {
-        reversed = cons(hd(result), reversed);
-        result = tl(result);
-    }
-    return reversed;
+    return params;
 }
 
-/**
- * Resolve keyword arguments to positional order.
- * Reorders arguments to match parameter positions.
- *
- * @param larg the argument list (may contain boxKwArg nodes)
- * @param paramNames list of parameter identifiers in declaration order
- * @return reordered argument list in reverse order (matching applyList expectation)
- */
-static Tree resolveKwArgs(Tree larg, Tree paramNames)
+// Resolve keyword arguments to positional order
+static Tree resolveKwArgs(Tree larg, const vector<string>& params)
 {
-    // Separate positional and keyword arguments
     vector<Tree> positional;
     map<string, Tree> kwargs;
+    set<string> paramSet(params.begin(), params.end());
 
+    // Collect args into vector (list is in parse order)
+    vector<Tree> args;
+    for (Tree a = larg; !isNil(a); a = tl(a)) args.push_back(hd(a));
+
+    // Separate positional from keyword args
     Tree name, value;
     const char* nameStr;
-
-    // Arguments are in reverse parse order (last parsed is head)
-    // Iterate from tail to head to get parse order (positional first, then kwargs)
-    vector<Tree> argsVec;
-    for (Tree a = larg; !isNil(a); a = tl(a)) {
-        argsVec.push_back(hd(a));
-    }
-    // List is already in parse order (positional first, kwargs last)
-
     bool seenKwarg = false;
-    for (Tree arg : argsVec) {
+
+    for (Tree arg : args) {
         if (isBoxKwArg(arg, name, value)) {
             seenKwarg = true;
             if (!isBoxIdent(name, &nameStr)) {
-                throw faustexception("keyword argument name must be an identifier");
+                throw faustexception("ERROR : keyword argument name must be an identifier");
             }
             if (kwargs.count(nameStr)) {
-                stringstream error;
-                error << "ERROR : duplicate keyword argument '" << nameStr << "'";
-                throw faustexception(error.str());
+                throw faustexception("ERROR : duplicate keyword argument '" + string(nameStr) + "'");
+            }
+            if (!paramSet.count(nameStr)) {
+                throw faustexception("ERROR : unknown keyword argument '" + string(nameStr) + "'");
             }
             kwargs[nameStr] = value;
         } else {
@@ -1262,66 +1241,32 @@ static Tree resolveKwArgs(Tree larg, Tree paramNames)
         }
     }
 
-    // Build parameter name vector
-    vector<string> paramVec;
-    for (Tree p = paramNames; !isNil(p); p = tl(p)) {
-        if (isBoxIdent(hd(p), &nameStr)) {
-            paramVec.push_back(nameStr);
+    // Validate counts
+    if (positional.size() > params.size()) {
+        throw faustexception("ERROR : too many arguments (" + to_string(positional.size()) +
+                           " given, " + to_string(params.size()) + " expected)");
+    }
+
+    // Check kwargs don't conflict with positional positions
+    for (size_t i = 0; i < positional.size(); i++) {
+        if (kwargs.count(params[i])) {
+            throw faustexception("ERROR : keyword argument '" + params[i] +
+                               "' conflicts with positional argument");
         }
     }
 
-    size_t numPositional = positional.size();
-
-    // Check: not too many positional args
-    if (numPositional > paramVec.size()) {
-        stringstream error;
-        error << "ERROR : too many arguments (" << numPositional
-              << " given, " << paramVec.size() << " expected)";
-        throw faustexception(error.str());
-    }
-
-    // Check: kwargs don't conflict with positional positions
-    for (size_t i = 0; i < numPositional; i++) {
-        if (kwargs.count(paramVec[i])) {
-            stringstream error;
-            error << "ERROR : keyword argument '" << paramVec[i]
-                  << "' conflicts with positional argument";
-            throw faustexception(error.str());
-        }
-    }
-
-    // Check: all kwargs are valid parameter names
-    for (auto& kv : kwargs) {
-        bool found = false;
-        for (auto& p : paramVec) {
-            if (p == kv.first) { found = true; break; }
-        }
-        if (!found) {
-            stringstream error;
-            error << "ERROR : unknown keyword argument '" << kv.first << "'";
-            throw faustexception(error.str());
-        }
-    }
-
-    // Build result: positional args + kwargs in parameter order
-    vector<Tree> resultVec;
-    for (size_t i = 0; i < paramVec.size(); i++) {
-        if (i < numPositional) {
-            resultVec.push_back(positional[i]);
-        } else if (kwargs.count(paramVec[i])) {
-            resultVec.push_back(kwargs[paramVec[i]]);
-        } else {
-            // Missing argument - will be caught later or handled by defaults
-            stringstream error;
-            error << "ERROR : missing required argument '" << paramVec[i] << "'";
-            throw faustexception(error.str());
-        }
-    }
-
-    // Convert to list with first param at head (matching applyList expectation)
+    // Build result in parameter order
     Tree result = gGlobal->nil;
-    for (int i = resultVec.size() - 1; i >= 0; i--) {
-        result = cons(resultVec[i], result);
+    for (int i = params.size() - 1; i >= 0; i--) {
+        Tree val;
+        if ((size_t)i < positional.size()) {
+            val = positional[i];
+        } else if (kwargs.count(params[i])) {
+            val = kwargs[params[i]];
+        } else {
+            throw faustexception("ERROR : missing required argument '" + params[i] + "'");
+        }
+        result = cons(val, result);
     }
     return result;
 }
@@ -1367,8 +1312,7 @@ static Tree applyList(Tree fun, Tree larg)
     if (hasKwArgs(larg)) {
         Tree abstr2, genv2, vis2, lenv2;
         if (isClosure(fun, abstr2, genv2, vis2, lenv2)) {
-            Tree paramNames = extractParamNames(abstr2);
-            larg = resolveKwArgs(larg, paramNames);
+            larg = resolveKwArgs(larg, extractParamNames(abstr2));
         } else {
             throw faustexception("ERROR : keyword arguments can only be used with user-defined functions");
         }
