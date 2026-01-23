@@ -101,181 +101,97 @@ inline Tree unquote(char* str)
 //----------------------------------------------------------
 // Keyword argument helper functions
 //----------------------------------------------------------
-static Tree buildHSliderFromKwargs(Tree label, Tree kwargs)
-{
-    Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
 
-    // Process keyword arguments (list is in reverse order from parsing)
+// Specification for a single keyword argument
+struct KwSpec {
+    const char* name;
+    Tree* target;
+};
+
+// Generic keyword argument parser
+static void parseKwargs(Tree kwargs, KwSpec* specs, int nspecs, const char* widget)
+{
+    // Process keyword arguments
     for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
         Tree pair = hd(kw);
         const char* name = tree2str(hd(pair));
         if (!name) {
-            throw faustexception("hslider: invalid keyword argument");
+            throw faustexception(string(widget) + ": invalid keyword argument");
         }
         Tree value = tl(pair);
 
-        if (strcmp(name, "init") == 0) init = value;
-        else if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else if (strcmp(name, "step") == 0) step = value;
-        else {
+        bool found = false;
+        for (int i = 0; i < nspecs; i++) {
+            if (strcmp(name, specs[i].name) == 0) {
+                *specs[i].target = value;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
             stringstream error;
             error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : hslider: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: init, min, max, step";
+                  << " : ERROR : " << widget << ": unknown keyword '" << name << "'\n"
+                  << "Valid keywords are:";
+            for (int i = 0; i < nspecs; i++) {
+                error << (i == 0 ? " " : ", ") << specs[i].name;
+            }
             throw faustexception(error.str());
         }
     }
 
-    // Check required arguments
-    if (!init || !min || !max || !step) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : hslider: missing required keyword argument(s)\n"
-              << "Required keywords are: init, min, max, step";
-        throw faustexception(error.str());
+    // Check all required arguments were provided
+    for (int i = 0; i < nspecs; i++) {
+        if (*specs[i].target == nullptr) {
+            stringstream error;
+            error << FAUSTfilename << ":" << FAUSTlineno
+                  << " : ERROR : " << widget << ": missing required keyword '" << specs[i].name << "'\n"
+                  << "Required keywords are:";
+            for (int j = 0; j < nspecs; j++) {
+                error << (j == 0 ? " " : ", ") << specs[j].name;
+            }
+            throw faustexception(error.str());
+        }
     }
+}
 
+static Tree buildHSliderFromKwargs(Tree label, Tree kwargs)
+{
+    Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
+    KwSpec specs[] = {{"init", &init}, {"min", &min}, {"max", &max}, {"step", &step}};
+    parseKwargs(kwargs, specs, 4, "hslider");
     return boxHSlider(label, init, min, max, step);
 }
 
 static Tree buildVSliderFromKwargs(Tree label, Tree kwargs)
 {
     Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
-
-    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
-        Tree pair = hd(kw);
-        const char* name = tree2str(hd(pair));
-        if (!name) {
-            throw faustexception("vslider: invalid keyword argument");
-        }
-        Tree value = tl(pair);
-
-        if (strcmp(name, "init") == 0) init = value;
-        else if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else if (strcmp(name, "step") == 0) step = value;
-        else {
-            stringstream error;
-            error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : vslider: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: init, min, max, step";
-            throw faustexception(error.str());
-        }
-    }
-
-    if (!init || !min || !max || !step) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : vslider: missing required keyword argument(s)\n"
-              << "Required keywords are: init, min, max, step";
-        throw faustexception(error.str());
-    }
-
+    KwSpec specs[] = {{"init", &init}, {"min", &min}, {"max", &max}, {"step", &step}};
+    parseKwargs(kwargs, specs, 4, "vslider");
     return boxVSlider(label, init, min, max, step);
 }
 
 static Tree buildNumEntryFromKwargs(Tree label, Tree kwargs)
 {
     Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
-
-    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
-        Tree pair = hd(kw);
-        const char* name = tree2str(hd(pair));
-        if (!name) {
-            throw faustexception("nentry: invalid keyword argument");
-        }
-        Tree value = tl(pair);
-
-        if (strcmp(name, "init") == 0) init = value;
-        else if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else if (strcmp(name, "step") == 0) step = value;
-        else {
-            stringstream error;
-            error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : nentry: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: init, min, max, step";
-            throw faustexception(error.str());
-        }
-    }
-
-    if (!init || !min || !max || !step) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : nentry: missing required keyword argument(s)\n"
-              << "Required keywords are: init, min, max, step";
-        throw faustexception(error.str());
-    }
-
+    KwSpec specs[] = {{"init", &init}, {"min", &min}, {"max", &max}, {"step", &step}};
+    parseKwargs(kwargs, specs, 4, "nentry");
     return boxNumEntry(label, init, min, max, step);
 }
 
 static Tree buildHBargraphFromKwargs(Tree label, Tree kwargs)
 {
     Tree min = nullptr, max = nullptr;
-
-    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
-        Tree pair = hd(kw);
-        const char* name = tree2str(hd(pair));
-        if (!name) {
-            throw faustexception("hbargraph: invalid keyword argument");
-        }
-        Tree value = tl(pair);
-
-        if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else {
-            stringstream error;
-            error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : hbargraph: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: min, max";
-            throw faustexception(error.str());
-        }
-    }
-
-    if (!min || !max) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : hbargraph: missing required keyword argument(s)\n"
-              << "Required keywords are: min, max";
-        throw faustexception(error.str());
-    }
-
+    KwSpec specs[] = {{"min", &min}, {"max", &max}};
+    parseKwargs(kwargs, specs, 2, "hbargraph");
     return boxHBargraph(label, min, max);
 }
 
 static Tree buildVBargraphFromKwargs(Tree label, Tree kwargs)
 {
     Tree min = nullptr, max = nullptr;
-
-    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
-        Tree pair = hd(kw);
-        const char* name = tree2str(hd(pair));
-        if (!name) {
-            throw faustexception("vbargraph: invalid keyword argument");
-        }
-        Tree value = tl(pair);
-
-        if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else {
-            stringstream error;
-            error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : vbargraph: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: min, max";
-            throw faustexception(error.str());
-        }
-    }
-
-    if (!min || !max) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : vbargraph: missing required keyword argument(s)\n"
-              << "Required keywords are: min, max";
-        throw faustexception(error.str());
-    }
-
+    KwSpec specs[] = {{"min", &min}, {"max", &max}};
+    parseKwargs(kwargs, specs, 2, "vbargraph");
     return boxVBargraph(label, min, max);
 }
 

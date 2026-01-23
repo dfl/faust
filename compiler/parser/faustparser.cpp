@@ -458,181 +458,97 @@ inline Tree unquote(char* str)
 //----------------------------------------------------------
 // Keyword argument helper functions
 //----------------------------------------------------------
-static Tree buildHSliderFromKwargs(Tree label, Tree kwargs)
-{
-    Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
 
-    // Process keyword arguments (list is in reverse order from parsing)
+// Specification for a single keyword argument
+struct KwSpec {
+    const char* name;
+    Tree* target;
+};
+
+// Generic keyword argument parser
+static void parseKwargs(Tree kwargs, KwSpec* specs, int nspecs, const char* widget)
+{
+    // Process keyword arguments
     for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
         Tree pair = hd(kw);
         const char* name = tree2str(hd(pair));
         if (!name) {
-            throw faustexception("hslider: invalid keyword argument");
+            throw faustexception(string(widget) + ": invalid keyword argument");
         }
         Tree value = tl(pair);
 
-        if (strcmp(name, "init") == 0) init = value;
-        else if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else if (strcmp(name, "step") == 0) step = value;
-        else {
+        bool found = false;
+        for (int i = 0; i < nspecs; i++) {
+            if (strcmp(name, specs[i].name) == 0) {
+                *specs[i].target = value;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
             stringstream error;
             error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : hslider: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: init, min, max, step";
+                  << " : ERROR : " << widget << ": unknown keyword '" << name << "'\n"
+                  << "Valid keywords are:";
+            for (int i = 0; i < nspecs; i++) {
+                error << (i == 0 ? " " : ", ") << specs[i].name;
+            }
             throw faustexception(error.str());
         }
     }
 
-    // Check required arguments
-    if (!init || !min || !max || !step) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : hslider: missing required keyword argument(s)\n"
-              << "Required keywords are: init, min, max, step";
-        throw faustexception(error.str());
+    // Check all required arguments were provided
+    for (int i = 0; i < nspecs; i++) {
+        if (*specs[i].target == nullptr) {
+            stringstream error;
+            error << FAUSTfilename << ":" << FAUSTlineno
+                  << " : ERROR : " << widget << ": missing required keyword '" << specs[i].name << "'\n"
+                  << "Required keywords are:";
+            for (int j = 0; j < nspecs; j++) {
+                error << (j == 0 ? " " : ", ") << specs[j].name;
+            }
+            throw faustexception(error.str());
+        }
     }
+}
 
+static Tree buildHSliderFromKwargs(Tree label, Tree kwargs)
+{
+    Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
+    KwSpec specs[] = {{"init", &init}, {"min", &min}, {"max", &max}, {"step", &step}};
+    parseKwargs(kwargs, specs, 4, "hslider");
     return boxHSlider(label, init, min, max, step);
 }
 
 static Tree buildVSliderFromKwargs(Tree label, Tree kwargs)
 {
     Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
-
-    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
-        Tree pair = hd(kw);
-        const char* name = tree2str(hd(pair));
-        if (!name) {
-            throw faustexception("vslider: invalid keyword argument");
-        }
-        Tree value = tl(pair);
-
-        if (strcmp(name, "init") == 0) init = value;
-        else if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else if (strcmp(name, "step") == 0) step = value;
-        else {
-            stringstream error;
-            error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : vslider: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: init, min, max, step";
-            throw faustexception(error.str());
-        }
-    }
-
-    if (!init || !min || !max || !step) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : vslider: missing required keyword argument(s)\n"
-              << "Required keywords are: init, min, max, step";
-        throw faustexception(error.str());
-    }
-
+    KwSpec specs[] = {{"init", &init}, {"min", &min}, {"max", &max}, {"step", &step}};
+    parseKwargs(kwargs, specs, 4, "vslider");
     return boxVSlider(label, init, min, max, step);
 }
 
 static Tree buildNumEntryFromKwargs(Tree label, Tree kwargs)
 {
     Tree init = nullptr, min = nullptr, max = nullptr, step = nullptr;
-
-    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
-        Tree pair = hd(kw);
-        const char* name = tree2str(hd(pair));
-        if (!name) {
-            throw faustexception("nentry: invalid keyword argument");
-        }
-        Tree value = tl(pair);
-
-        if (strcmp(name, "init") == 0) init = value;
-        else if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else if (strcmp(name, "step") == 0) step = value;
-        else {
-            stringstream error;
-            error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : nentry: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: init, min, max, step";
-            throw faustexception(error.str());
-        }
-    }
-
-    if (!init || !min || !max || !step) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : nentry: missing required keyword argument(s)\n"
-              << "Required keywords are: init, min, max, step";
-        throw faustexception(error.str());
-    }
-
+    KwSpec specs[] = {{"init", &init}, {"min", &min}, {"max", &max}, {"step", &step}};
+    parseKwargs(kwargs, specs, 4, "nentry");
     return boxNumEntry(label, init, min, max, step);
 }
 
 static Tree buildHBargraphFromKwargs(Tree label, Tree kwargs)
 {
     Tree min = nullptr, max = nullptr;
-
-    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
-        Tree pair = hd(kw);
-        const char* name = tree2str(hd(pair));
-        if (!name) {
-            throw faustexception("hbargraph: invalid keyword argument");
-        }
-        Tree value = tl(pair);
-
-        if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else {
-            stringstream error;
-            error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : hbargraph: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: min, max";
-            throw faustexception(error.str());
-        }
-    }
-
-    if (!min || !max) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : hbargraph: missing required keyword argument(s)\n"
-              << "Required keywords are: min, max";
-        throw faustexception(error.str());
-    }
-
+    KwSpec specs[] = {{"min", &min}, {"max", &max}};
+    parseKwargs(kwargs, specs, 2, "hbargraph");
     return boxHBargraph(label, min, max);
 }
 
 static Tree buildVBargraphFromKwargs(Tree label, Tree kwargs)
 {
     Tree min = nullptr, max = nullptr;
-
-    for (Tree kw = kwargs; !isNil(kw); kw = tl(kw)) {
-        Tree pair = hd(kw);
-        const char* name = tree2str(hd(pair));
-        if (!name) {
-            throw faustexception("vbargraph: invalid keyword argument");
-        }
-        Tree value = tl(pair);
-
-        if (strcmp(name, "min") == 0) min = value;
-        else if (strcmp(name, "max") == 0) max = value;
-        else {
-            stringstream error;
-            error << FAUSTfilename << ":" << FAUSTlineno
-                  << " : ERROR : vbargraph: unknown keyword '" << name << "'\n"
-                  << "Valid keywords are: min, max";
-            throw faustexception(error.str());
-        }
-    }
-
-    if (!min || !max) {
-        stringstream error;
-        error << FAUSTfilename << ":" << FAUSTlineno
-              << " : ERROR : vbargraph: missing required keyword argument(s)\n"
-              << "Required keywords are: min, max";
-        throw faustexception(error.str());
-    }
-
+    KwSpec specs[] = {{"min", &min}, {"max", &max}};
+    parseKwargs(kwargs, specs, 2, "vbargraph");
     return boxVBargraph(label, min, max);
 }
 
@@ -658,7 +574,7 @@ static Tree buildVBargraphFromKwargs(Tree label, Tree kwargs)
 
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 typedef union YYSTYPE
-#line 284 "faustparser.y"
+#line 200 "faustparser.y"
 {
     Tree exp;
     char* str;
@@ -667,7 +583,7 @@ typedef union YYSTYPE
     int numvariant;
 }
 /* Line 193 of yacc.c.  */
-#line 671 "faustparser.cpp"
+#line 587 "faustparser.cpp"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1
@@ -680,7 +596,7 @@ typedef union YYSTYPE
 
 
 /* Line 216 of yacc.c.  */
-#line 684 "faustparser.cpp"
+#line 600 "faustparser.cpp"
 
 #ifdef short
 # undef short
@@ -1088,31 +1004,31 @@ static const yytype_int16 yyrhs[] =
 /* YYRLINE[YYN] -- source line where rule number YYN was defined.  */
 static const yytype_uint16 yyrline[] =
 {
-       0,   544,   544,   547,   548,   551,   552,   555,   556,   559,
-     560,   561,   562,   565,   566,   573,   574,   577,   578,   579,
-     580,   581,   582,   585,   586,   587,   588,   589,   592,   593,
-     596,   597,   598,   599,   600,   601,   604,   605,   608,   611,
-     614,   617,   620,   621,   624,   625,   626,   629,   630,   633,
-     636,   637,   638,   641,   642,   645,   648,   651,   652,   655,
-     656,   659,   660,   663,   664,   665,   666,   667,   668,   669,
-     670,   671,   674,   675,   676,   677,   678,   679,   680,   681,
-     682,   684,   685,   686,   688,   689,   691,   692,   693,   694,
-     695,   696,   698,   699,   701,   704,   705,   707,   708,   710,
-     711,   713,   714,   716,   717,   719,   720,   722,   723,   724,
-     725,   726,   727,   729,   730,   731,   733,   734,   736,   737,
-     738,   739,   740,   741,   743,   744,   745,   747,   748,   749,
-     750,   751,   752,   753,   755,   756,   757,   758,   759,   760,
-     762,   763,   764,   766,   767,   769,   770,   771,   772,   774,
-     775,   777,   778,   780,   781,   782,   784,   785,   787,   788,
-     794,   797,   799,   800,   801,   802,   803,   804,   805,   806,
-     807,   808,   809,   810,   811,   812,   813,   814,   815,   816,
-     817,   818,   820,   821,   822,   823,   825,   826,   829,   832,
-     835,   836,   839,   846,   849,   850,   853,   854,   855,   856,
-     857,   860,   863,   866,   867,   872,   876,   880,   884,   888,
-     891,   896,   900,   904,   909,   912,   915,   917,   920,   922,
-     925,   927,   930,   933,   936,   940,   942,   945,   947,   950,
-     957,   958,   959,   960,   962,   963,   964,   965,   968,   971,
-     972,   975,   976,   979,   983,   984,   987,   988,   989
+       0,   460,   460,   463,   464,   467,   468,   471,   472,   475,
+     476,   477,   478,   481,   482,   489,   490,   493,   494,   495,
+     496,   497,   498,   501,   502,   503,   504,   505,   508,   509,
+     512,   513,   514,   515,   516,   517,   520,   521,   524,   527,
+     530,   533,   536,   537,   540,   541,   542,   545,   546,   549,
+     552,   553,   554,   557,   558,   561,   564,   567,   568,   571,
+     572,   575,   576,   579,   580,   581,   582,   583,   584,   585,
+     586,   587,   590,   591,   592,   593,   594,   595,   596,   597,
+     598,   600,   601,   602,   604,   605,   607,   608,   609,   610,
+     611,   612,   614,   615,   617,   620,   621,   623,   624,   626,
+     627,   629,   630,   632,   633,   635,   636,   638,   639,   640,
+     641,   642,   643,   645,   646,   647,   649,   650,   652,   653,
+     654,   655,   656,   657,   659,   660,   661,   663,   664,   665,
+     666,   667,   668,   669,   671,   672,   673,   674,   675,   676,
+     678,   679,   680,   682,   683,   685,   686,   687,   688,   690,
+     691,   693,   694,   696,   697,   698,   700,   701,   703,   704,
+     710,   713,   715,   716,   717,   718,   719,   720,   721,   722,
+     723,   724,   725,   726,   727,   728,   729,   730,   731,   732,
+     733,   734,   736,   737,   738,   739,   741,   742,   745,   748,
+     751,   752,   755,   762,   765,   766,   769,   770,   771,   772,
+     773,   776,   779,   782,   783,   788,   792,   796,   800,   804,
+     807,   812,   816,   820,   825,   828,   831,   833,   836,   838,
+     841,   843,   846,   849,   852,   856,   858,   861,   863,   866,
+     873,   874,   875,   876,   878,   879,   880,   881,   884,   887,
+     888,   891,   892,   895,   899,   900,   903,   904,   905
 };
 #endif
 
@@ -2442,957 +2358,957 @@ yyreduce:
   switch (yyn)
     {
         case 2:
-#line 544 "faustparser.y"
+#line 460 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); gGlobal->gResult = formatDefinitions((yyval.exp)); ;}
     break;
 
   case 3:
-#line 547 "faustparser.y"
+#line 463 "faustparser.y"
     { (yyval.exp) = gGlobal->nil; ;}
     break;
 
   case 4:
-#line 548 "faustparser.y"
+#line 464 "faustparser.y"
     { if (acceptdefinition((yyvsp[(2) - (3)].numvariant))) (yyval.exp) = cons ((yyvsp[(3) - (3)].exp),(yyvsp[(1) - (3)].exp)); else (yyval.exp)=(yyvsp[(1) - (3)].exp); ;}
     break;
 
   case 5:
-#line 551 "faustparser.y"
+#line 467 "faustparser.y"
     { (yyval.exp) = gGlobal->nil; ;}
     break;
 
   case 6:
-#line 552 "faustparser.y"
+#line 468 "faustparser.y"
     { if (acceptdefinition((yyvsp[(2) - (3)].numvariant))) (yyval.exp) = cons ((yyvsp[(3) - (3)].exp),(yyvsp[(1) - (3)].exp)); else (yyval.exp)=(yyvsp[(1) - (3)].exp);;}
     break;
 
   case 7:
-#line 555 "faustparser.y"
+#line 471 "faustparser.y"
     { (yyval.numvariant) = 0; ;}
     break;
 
   case 8:
-#line 556 "faustparser.y"
+#line 472 "faustparser.y"
     { (yyval.numvariant) = (yyvsp[(1) - (2)].numvariant) | (yyvsp[(2) - (2)].numvariant);;}
     break;
 
   case 9:
-#line 559 "faustparser.y"
+#line 475 "faustparser.y"
     { (yyval.numvariant) = 1;;}
     break;
 
   case 10:
-#line 560 "faustparser.y"
+#line 476 "faustparser.y"
     { (yyval.numvariant) = 2;;}
     break;
 
   case 11:
-#line 561 "faustparser.y"
+#line 477 "faustparser.y"
     { (yyval.numvariant) = 4;;}
     break;
 
   case 12:
-#line 562 "faustparser.y"
+#line 478 "faustparser.y"
     { (yyval.numvariant) = 8;;}
     break;
 
   case 13:
-#line 565 "faustparser.y"
+#line 481 "faustparser.y"
     { (yyval.exp) = gGlobal->nil; ;}
     break;
 
   case 14:
-#line 566 "faustparser.y"
+#line 482 "faustparser.y"
     { (yyval.exp) = cons ((yyvsp[(2) - (2)].exp),(yyvsp[(1) - (2)].exp)); ;}
     break;
 
   case 15:
-#line 573 "faustparser.y"
+#line 489 "faustparser.y"
     { gGlobal->gWaveForm.push_back((yyvsp[(1) - (1)].exp)); ;}
     break;
 
   case 16:
-#line 574 "faustparser.y"
+#line 490 "faustparser.y"
     { gGlobal->gWaveForm.push_back((yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 17:
-#line 577 "faustparser.y"
+#line 493 "faustparser.y"
     { (yyval.exp) = boxInt(str2int(FAUSTtext)); ;}
     break;
 
   case 18:
-#line 578 "faustparser.y"
+#line 494 "faustparser.y"
     { (yyval.exp) = boxReal(atof(FAUSTtext)); ;}
     break;
 
   case 19:
-#line 579 "faustparser.y"
+#line 495 "faustparser.y"
     { (yyval.exp) = boxInt(str2int(FAUSTtext)); ;}
     break;
 
   case 20:
-#line 580 "faustparser.y"
+#line 496 "faustparser.y"
     { (yyval.exp) = boxReal(atof(FAUSTtext)); ;}
     break;
 
   case 21:
-#line 581 "faustparser.y"
+#line 497 "faustparser.y"
     { (yyval.exp) = boxInt(-str2int(FAUSTtext)); ;}
     break;
 
   case 22:
-#line 582 "faustparser.y"
+#line 498 "faustparser.y"
     { (yyval.exp) = boxReal(-atof(FAUSTtext)); ;}
     break;
 
   case 23:
-#line 585 "faustparser.y"
+#line 501 "faustparser.y"
     { (yyval.exp) = importFile((yyvsp[(3) - (5)].exp)); ;}
     break;
 
   case 24:
-#line 586 "faustparser.y"
+#line 502 "faustparser.y"
     { declareMetadata((yyvsp[(2) - (4)].exp),(yyvsp[(3) - (4)].exp)); (yyval.exp) = gGlobal->nil; ;}
     break;
 
   case 25:
-#line 587 "faustparser.y"
+#line 503 "faustparser.y"
     { declareDefinitionMetadata((yyvsp[(2) - (5)].exp),(yyvsp[(3) - (5)].exp),(yyvsp[(4) - (5)].exp)); (yyval.exp) = gGlobal->nil; ;}
     break;
 
   case 26:
-#line 588 "faustparser.y"
+#line 504 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 27:
-#line 589 "faustparser.y"
+#line 505 "faustparser.y"
     { declareDoc((yyvsp[(2) - (3)].exp)); (yyval.exp) = gGlobal->nil; /* cerr << "Yacc : doc : " << *$2 << endl; */ ;}
     break;
 
   case 28:
-#line 592 "faustparser.y"
+#line 508 "faustparser.y"
     { (yyval.exp) = gGlobal->nil; ;}
     break;
 
   case 29:
-#line 593 "faustparser.y"
+#line 509 "faustparser.y"
     { (yyval.exp) = cons ((yyvsp[(2) - (2)].exp),(yyvsp[(1) - (2)].exp)); ;}
     break;
 
   case 30:
-#line 596 "faustparser.y"
+#line 512 "faustparser.y"
     { (yyval.exp) = docTxt((yyvsp[(1) - (1)].cppstr)->c_str()); delete (yyvsp[(1) - (1)].cppstr); ;}
     break;
 
   case 31:
-#line 597 "faustparser.y"
+#line 513 "faustparser.y"
     { (yyval.exp) = docEqn((yyvsp[(1) - (1)].exp)); ;}
     break;
 
   case 32:
-#line 598 "faustparser.y"
+#line 514 "faustparser.y"
     { (yyval.exp) = docDgm((yyvsp[(1) - (1)].exp)); ;}
     break;
 
   case 33:
-#line 599 "faustparser.y"
+#line 515 "faustparser.y"
     { (yyval.exp) = docNtc(); ;}
     break;
 
   case 34:
-#line 600 "faustparser.y"
+#line 516 "faustparser.y"
     { (yyval.exp) = docLst(); ;}
     break;
 
   case 35:
-#line 601 "faustparser.y"
+#line 517 "faustparser.y"
     { (yyval.exp) = docMtd((yyvsp[(1) - (1)].exp)); ;}
     break;
 
   case 36:
-#line 604 "faustparser.y"
+#line 520 "faustparser.y"
     { (yyval.cppstr) = new string(); ;}
     break;
 
   case 37:
-#line 605 "faustparser.y"
+#line 521 "faustparser.y"
     { (yyval.cppstr) = &((yyvsp[(1) - (2)].cppstr)->append(FAUSTtext)); ;}
     break;
 
   case 38:
-#line 608 "faustparser.y"
+#line 524 "faustparser.y"
     { (yyval.exp) = (yyvsp[(2) - (3)].exp); ;}
     break;
 
   case 39:
-#line 611 "faustparser.y"
+#line 527 "faustparser.y"
     { (yyval.exp) = (yyvsp[(2) - (3)].exp); ;}
     break;
 
   case 40:
-#line 614 "faustparser.y"
+#line 530 "faustparser.y"
     { ;}
     break;
 
   case 41:
-#line 617 "faustparser.y"
+#line 533 "faustparser.y"
     { ;}
     break;
 
   case 42:
-#line 620 "faustparser.y"
+#line 536 "faustparser.y"
     { ;}
     break;
 
   case 43:
-#line 621 "faustparser.y"
+#line 537 "faustparser.y"
     { ;}
     break;
 
   case 44:
-#line 624 "faustparser.y"
+#line 540 "faustparser.y"
     { gGlobal->gLstDependenciesSwitch = (yyvsp[(4) - (5)].b); ;}
     break;
 
   case 45:
-#line 625 "faustparser.y"
+#line 541 "faustparser.y"
     { gGlobal->gStripDocSwitch = (yyvsp[(4) - (5)].b); gGlobal->gStripDocSwitch==true ? gGlobal->gStripDocSwitch=false : gGlobal->gStripDocSwitch=true; ;}
     break;
 
   case 46:
-#line 626 "faustparser.y"
+#line 542 "faustparser.y"
     { gGlobal->gLstDistributedSwitch = (yyvsp[(4) - (5)].b); ;}
     break;
 
   case 47:
-#line 629 "faustparser.y"
+#line 545 "faustparser.y"
     { (yyval.b) = true; ;}
     break;
 
   case 48:
-#line 630 "faustparser.y"
+#line 546 "faustparser.y"
     { (yyval.b) = false; ;}
     break;
 
   case 49:
-#line 633 "faustparser.y"
+#line 549 "faustparser.y"
     { (yyval.exp) = (yyvsp[(2) - (3)].exp); ;}
     break;
 
   case 50:
-#line 636 "faustparser.y"
+#line 552 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (7)].exp),cons((yyvsp[(3) - (7)].exp),(yyvsp[(6) - (7)].exp))); setDefProp((yyvsp[(1) - (7)].exp), FAUSTfilename, FAUSTlineno); ;}
     break;
 
   case 51:
-#line 637 "faustparser.y"
+#line 553 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (4)].exp),cons(gGlobal->nil,(yyvsp[(3) - (4)].exp)));  setDefProp((yyvsp[(1) - (4)].exp), FAUSTfilename, FAUSTlineno); ;}
     break;
 
   case 52:
-#line 638 "faustparser.y"
+#line 554 "faustparser.y"
     { (yyval.exp) = gGlobal->nil; FAUSTerr++; ;}
     break;
 
   case 53:
-#line 641 "faustparser.y"
+#line 557 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (4)].exp),cons(gGlobal->nil,(yyvsp[(3) - (4)].exp))); setDefProp((yyvsp[(1) - (4)].exp), FAUSTfilename, FAUSTlineno); ;}
     break;
 
   case 54:
-#line 642 "faustparser.y"
+#line 558 "faustparser.y"
     { (yyval.exp) = gGlobal->nil; FAUSTerr++; ;}
     break;
 
   case 55:
-#line 645 "faustparser.y"
+#line 561 "faustparser.y"
     { (yyval.exp)=(yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 56:
-#line 648 "faustparser.y"
+#line 564 "faustparser.y"
     { (yyval.exp)=(yyvsp[(2) - (2)].exp); ;}
     break;
 
   case 57:
-#line 651 "faustparser.y"
+#line 567 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (1)].exp),gGlobal->nil); ;}
     break;
 
   case 58:
-#line 652 "faustparser.y"
+#line 568 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(3) - (3)].exp),(yyvsp[(1) - (3)].exp)); ;}
     break;
 
   case 59:
-#line 655 "faustparser.y"
+#line 571 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (1)].exp),gGlobal->nil); ;}
     break;
 
   case 60:
-#line 656 "faustparser.y"
+#line 572 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 61:
-#line 659 "faustparser.y"
+#line 575 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (1)].exp),gGlobal->nil); ;}
     break;
 
   case 62:
-#line 660 "faustparser.y"
+#line 576 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(3) - (3)].exp),(yyvsp[(1) - (3)].exp)); ;}
     break;
 
   case 63:
-#line 663 "faustparser.y"
+#line 579 "faustparser.y"
     { (yyval.exp) = boxWithLocalDef((yyvsp[(1) - (5)].exp),formatDefinitions((yyvsp[(4) - (5)].exp))); ;}
     break;
 
   case 64:
-#line 664 "faustparser.y"
+#line 580 "faustparser.y"
     { (yyval.exp) = boxWithRecDef((yyvsp[(1) - (5)].exp),formatDefinitions((yyvsp[(4) - (5)].exp)), gGlobal->nil); ;}
     break;
 
   case 65:
-#line 665 "faustparser.y"
+#line 581 "faustparser.y"
     { (yyval.exp) = boxWithRecDef((yyvsp[(1) - (7)].exp),formatDefinitions((yyvsp[(4) - (7)].exp)),formatDefinitions((yyvsp[(6) - (7)].exp))); ;}
     break;
 
   case 66:
-#line 666 "faustparser.y"
+#line 582 "faustparser.y"
     { (yyval.exp) = boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 67:
-#line 667 "faustparser.y"
+#line 583 "faustparser.y"
     { (yyval.exp) = boxSeq((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 68:
-#line 668 "faustparser.y"
+#line 584 "faustparser.y"
     { (yyval.exp) = boxSplit((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 69:
-#line 669 "faustparser.y"
+#line 585 "faustparser.y"
     { (yyval.exp) = boxMerge((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 70:
-#line 670 "faustparser.y"
+#line 586 "faustparser.y"
     { (yyval.exp) = boxRec((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 71:
-#line 671 "faustparser.y"
+#line 587 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 72:
-#line 674 "faustparser.y"
+#line 590 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxAdd()); ;}
     break;
 
   case 73:
-#line 675 "faustparser.y"
+#line 591 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxSub()); ;}
     break;
 
   case 74:
-#line 676 "faustparser.y"
+#line 592 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxMul()); ;}
     break;
 
   case 75:
-#line 677 "faustparser.y"
+#line 593 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxDiv()); ;}
     break;
 
   case 76:
-#line 678 "faustparser.y"
+#line 594 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxRem()); ;}
     break;
 
   case 77:
-#line 679 "faustparser.y"
+#line 595 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxPow()); ;}
     break;
 
   case 78:
-#line 680 "faustparser.y"
+#line 596 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxDelay()); ;}
     break;
 
   case 79:
-#line 681 "faustparser.y"
+#line 597 "faustparser.y"
     { (yyval.exp) = boxSeq((yyvsp[(1) - (2)].exp),boxDelay1()); ;}
     break;
 
   case 80:
-#line 682 "faustparser.y"
+#line 598 "faustparser.y"
     { (yyval.exp) = boxAccess((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 81:
-#line 684 "faustparser.y"
+#line 600 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxAND()); ;}
     break;
 
   case 82:
-#line 685 "faustparser.y"
+#line 601 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxOR()); ;}
     break;
 
   case 83:
-#line 686 "faustparser.y"
+#line 602 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxXOR()); ;}
     break;
 
   case 84:
-#line 688 "faustparser.y"
+#line 604 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxLeftShift()); ;}
     break;
 
   case 85:
-#line 689 "faustparser.y"
+#line 605 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxARightShift()); ;}
     break;
 
   case 86:
-#line 691 "faustparser.y"
+#line 607 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxLT()); ;}
     break;
 
   case 87:
-#line 692 "faustparser.y"
+#line 608 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxLE()); ;}
     break;
 
   case 88:
-#line 693 "faustparser.y"
+#line 609 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxGT()); ;}
     break;
 
   case 89:
-#line 694 "faustparser.y"
+#line 610 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxGE()); ;}
     break;
 
   case 90:
-#line 695 "faustparser.y"
+#line 611 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxEQ()); ;}
     break;
 
   case 91:
-#line 696 "faustparser.y"
+#line 612 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)),boxNE()); ;}
     break;
 
   case 92:
-#line 698 "faustparser.y"
+#line 614 "faustparser.y"
     { (yyval.exp) = buildBoxAppl((yyvsp[(1) - (4)].exp),(yyvsp[(3) - (4)].exp)); ;}
     break;
 
   case 93:
-#line 699 "faustparser.y"
+#line 615 "faustparser.y"
     { (yyval.exp) = boxModifLocalDef((yyvsp[(1) - (4)].exp),formatDefinitions((yyvsp[(3) - (4)].exp))); ;}
     break;
 
   case 94:
-#line 701 "faustparser.y"
+#line 617 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 95:
-#line 704 "faustparser.y"
+#line 620 "faustparser.y"
     { (yyval.exp) = boxInt(str2int(FAUSTtext)); ;}
     break;
 
   case 96:
-#line 705 "faustparser.y"
+#line 621 "faustparser.y"
     { (yyval.exp) = boxReal(atof(FAUSTtext)); ;}
     break;
 
   case 97:
-#line 707 "faustparser.y"
+#line 623 "faustparser.y"
     { (yyval.exp) = boxInt (str2int(FAUSTtext)); ;}
     break;
 
   case 98:
-#line 708 "faustparser.y"
+#line 624 "faustparser.y"
     { (yyval.exp) = boxReal(atof(FAUSTtext)); ;}
     break;
 
   case 99:
-#line 710 "faustparser.y"
+#line 626 "faustparser.y"
     { (yyval.exp) = boxInt ( -str2int(FAUSTtext) ); ;}
     break;
 
   case 100:
-#line 711 "faustparser.y"
+#line 627 "faustparser.y"
     { (yyval.exp) = boxReal( -atof(FAUSTtext) ); ;}
     break;
 
   case 101:
-#line 713 "faustparser.y"
+#line 629 "faustparser.y"
     { (yyval.exp) = boxWire(); ;}
     break;
 
   case 102:
-#line 714 "faustparser.y"
+#line 630 "faustparser.y"
     { (yyval.exp) = boxCut(); ;}
     break;
 
   case 103:
-#line 716 "faustparser.y"
+#line 632 "faustparser.y"
     { (yyval.exp) = boxDelay1(); ;}
     break;
 
   case 104:
-#line 717 "faustparser.y"
+#line 633 "faustparser.y"
     { (yyval.exp) = boxPrefix(); ;}
     break;
 
   case 105:
-#line 719 "faustparser.y"
+#line 635 "faustparser.y"
     { (yyval.exp) = boxIntCast(); ;}
     break;
 
   case 106:
-#line 720 "faustparser.y"
+#line 636 "faustparser.y"
     { (yyval.exp) = boxFloatCast(); ;}
     break;
 
   case 107:
-#line 722 "faustparser.y"
+#line 638 "faustparser.y"
     { (yyval.exp) = boxAdd(); ;}
     break;
 
   case 108:
-#line 723 "faustparser.y"
+#line 639 "faustparser.y"
     { (yyval.exp) = boxSub(); ;}
     break;
 
   case 109:
-#line 724 "faustparser.y"
+#line 640 "faustparser.y"
     { (yyval.exp) = boxMul(); ;}
     break;
 
   case 110:
-#line 725 "faustparser.y"
+#line 641 "faustparser.y"
     { (yyval.exp) = boxDiv(); ;}
     break;
 
   case 111:
-#line 726 "faustparser.y"
+#line 642 "faustparser.y"
     { (yyval.exp) = boxRem(); ;}
     break;
 
   case 112:
-#line 727 "faustparser.y"
+#line 643 "faustparser.y"
     { (yyval.exp) = boxDelay(); ;}
     break;
 
   case 113:
-#line 729 "faustparser.y"
+#line 645 "faustparser.y"
     { (yyval.exp) = boxAND(); ;}
     break;
 
   case 114:
-#line 730 "faustparser.y"
+#line 646 "faustparser.y"
     { (yyval.exp) = boxOR(); ;}
     break;
 
   case 115:
-#line 731 "faustparser.y"
+#line 647 "faustparser.y"
     { (yyval.exp) = boxXOR(); ;}
     break;
 
   case 116:
-#line 733 "faustparser.y"
+#line 649 "faustparser.y"
     { (yyval.exp) = boxLeftShift(); ;}
     break;
 
   case 117:
-#line 734 "faustparser.y"
+#line 650 "faustparser.y"
     { (yyval.exp) = boxARightShift(); ;}
     break;
 
   case 118:
-#line 736 "faustparser.y"
+#line 652 "faustparser.y"
     { (yyval.exp) = boxLT(); ;}
     break;
 
   case 119:
-#line 737 "faustparser.y"
+#line 653 "faustparser.y"
     { (yyval.exp) = boxLE(); ;}
     break;
 
   case 120:
-#line 738 "faustparser.y"
+#line 654 "faustparser.y"
     { (yyval.exp) = boxGT(); ;}
     break;
 
   case 121:
-#line 739 "faustparser.y"
+#line 655 "faustparser.y"
     { (yyval.exp) = boxGE(); ;}
     break;
 
   case 122:
-#line 740 "faustparser.y"
+#line 656 "faustparser.y"
     { (yyval.exp) = boxEQ(); ;}
     break;
 
   case 123:
-#line 741 "faustparser.y"
+#line 657 "faustparser.y"
     { (yyval.exp) = boxNE(); ;}
     break;
 
   case 124:
-#line 743 "faustparser.y"
+#line 659 "faustparser.y"
     { (yyval.exp) = boxAttach(); ;}
     break;
 
   case 125:
-#line 744 "faustparser.y"
+#line 660 "faustparser.y"
     { (yyval.exp) = boxEnable(); ;}
     break;
 
   case 126:
-#line 745 "faustparser.y"
+#line 661 "faustparser.y"
     { (yyval.exp) = boxControl(); ;}
     break;
 
   case 127:
-#line 747 "faustparser.y"
+#line 663 "faustparser.y"
     { (yyval.exp) = gGlobal->gAcosPrim->box(); ;}
     break;
 
   case 128:
-#line 748 "faustparser.y"
+#line 664 "faustparser.y"
     { (yyval.exp) = gGlobal->gAsinPrim->box(); ;}
     break;
 
   case 129:
-#line 749 "faustparser.y"
+#line 665 "faustparser.y"
     { (yyval.exp) = gGlobal->gAtanPrim->box(); ;}
     break;
 
   case 130:
-#line 750 "faustparser.y"
+#line 666 "faustparser.y"
     { (yyval.exp) = gGlobal->gAtan2Prim->box(); ;}
     break;
 
   case 131:
-#line 751 "faustparser.y"
+#line 667 "faustparser.y"
     { (yyval.exp) = gGlobal->gCosPrim->box(); ;}
     break;
 
   case 132:
-#line 752 "faustparser.y"
+#line 668 "faustparser.y"
     { (yyval.exp) = gGlobal->gSinPrim->box(); ;}
     break;
 
   case 133:
-#line 753 "faustparser.y"
+#line 669 "faustparser.y"
     { (yyval.exp) = gGlobal->gTanPrim->box(); ;}
     break;
 
   case 134:
-#line 755 "faustparser.y"
+#line 671 "faustparser.y"
     { (yyval.exp) = gGlobal->gExpPrim->box(); ;}
     break;
 
   case 135:
-#line 756 "faustparser.y"
+#line 672 "faustparser.y"
     { (yyval.exp) = gGlobal->gLogPrim->box(); ;}
     break;
 
   case 136:
-#line 757 "faustparser.y"
+#line 673 "faustparser.y"
     { (yyval.exp) = gGlobal->gLog10Prim->box(); ;}
     break;
 
   case 137:
-#line 758 "faustparser.y"
+#line 674 "faustparser.y"
     { (yyval.exp) = gGlobal->gPowPrim->box(); ;}
     break;
 
   case 138:
-#line 759 "faustparser.y"
+#line 675 "faustparser.y"
     { (yyval.exp) = gGlobal->gPowPrim->box(); ;}
     break;
 
   case 139:
-#line 760 "faustparser.y"
+#line 676 "faustparser.y"
     { (yyval.exp) = gGlobal->gSqrtPrim->box(); ;}
     break;
 
   case 140:
-#line 762 "faustparser.y"
+#line 678 "faustparser.y"
     { (yyval.exp) = gGlobal->gAbsPrim->box(); ;}
     break;
 
   case 141:
-#line 763 "faustparser.y"
+#line 679 "faustparser.y"
     { (yyval.exp) = gGlobal->gMinPrim->box(); ;}
     break;
 
   case 142:
-#line 764 "faustparser.y"
+#line 680 "faustparser.y"
     { (yyval.exp) = gGlobal->gMaxPrim->box(); ;}
     break;
 
   case 143:
-#line 766 "faustparser.y"
+#line 682 "faustparser.y"
     { (yyval.exp) = gGlobal->gFmodPrim->box(); ;}
     break;
 
   case 144:
-#line 767 "faustparser.y"
+#line 683 "faustparser.y"
     { (yyval.exp) = gGlobal->gRemainderPrim->box(); ;}
     break;
 
   case 145:
-#line 769 "faustparser.y"
+#line 685 "faustparser.y"
     { (yyval.exp) = gGlobal->gFloorPrim->box(); ;}
     break;
 
   case 146:
-#line 770 "faustparser.y"
+#line 686 "faustparser.y"
     { (yyval.exp) = gGlobal->gCeilPrim->box(); ;}
     break;
 
   case 147:
-#line 771 "faustparser.y"
+#line 687 "faustparser.y"
     { (yyval.exp) = gGlobal->gRintPrim->box(); ;}
     break;
 
   case 148:
-#line 772 "faustparser.y"
+#line 688 "faustparser.y"
     { (yyval.exp) = gGlobal->gRoundPrim->box(); ;}
     break;
 
   case 149:
-#line 774 "faustparser.y"
+#line 690 "faustparser.y"
     { (yyval.exp) = boxReadOnlyTable(); ;}
     break;
 
   case 150:
-#line 775 "faustparser.y"
+#line 691 "faustparser.y"
     { (yyval.exp) = boxWriteReadTable(); ;}
     break;
 
   case 151:
-#line 777 "faustparser.y"
+#line 693 "faustparser.y"
     { (yyval.exp) = boxSelect2(); ;}
     break;
 
   case 152:
-#line 778 "faustparser.y"
+#line 694 "faustparser.y"
     { (yyval.exp) = boxSelect3(); ;}
     break;
 
   case 153:
-#line 780 "faustparser.y"
+#line 696 "faustparser.y"
     { (yyval.exp) = boxAssertBound(); ;}
     break;
 
   case 154:
-#line 781 "faustparser.y"
+#line 697 "faustparser.y"
     { (yyval.exp) = boxLowest(); ;}
     break;
 
   case 155:
-#line 782 "faustparser.y"
+#line 698 "faustparser.y"
     { (yyval.exp) = boxHighest(); ;}
     break;
 
   case 156:
-#line 784 "faustparser.y"
+#line 700 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); setUseProp((yyvsp[(1) - (1)].exp), FAUSTfilename, FAUSTlineno);;}
     break;
 
   case 157:
-#line 785 "faustparser.y"
+#line 701 "faustparser.y"
     { (yyval.exp) = boxSeq(boxPar(boxInt(0),(yyvsp[(2) - (2)].exp)),boxSub()); ;}
     break;
 
   case 158:
-#line 787 "faustparser.y"
+#line 703 "faustparser.y"
     { (yyval.exp) = (yyvsp[(2) - (3)].exp); ;}
     break;
 
   case 159:
-#line 789 "faustparser.y"
+#line 705 "faustparser.y"
     { (yyval.exp) = buildBoxAbstr((yyvsp[(3) - (8)].exp),(yyvsp[(7) - (8)].exp)); ;}
     break;
 
   case 160:
-#line 795 "faustparser.y"
+#line 711 "faustparser.y"
     { (yyval.exp) = buildBoxModulation((yyvsp[(2) - (5)].exp),(yyvsp[(4) - (5)].exp)); ;}
     break;
 
   case 161:
-#line 797 "faustparser.y"
+#line 713 "faustparser.y"
     { (yyval.exp) = boxCase(checkRulelist((yyvsp[(3) - (4)].exp))); ;}
     break;
 
   case 162:
-#line 799 "faustparser.y"
+#line 715 "faustparser.y"
     { (yyval.exp) = boxFFun((yyvsp[(1) - (1)].exp)); ;}
     break;
 
   case 163:
-#line 800 "faustparser.y"
+#line 716 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 164:
-#line 801 "faustparser.y"
+#line 717 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 165:
-#line 802 "faustparser.y"
+#line 718 "faustparser.y"
     { (yyval.exp) = boxComponent((yyvsp[(3) - (4)].exp)); ;}
     break;
 
   case 166:
-#line 803 "faustparser.y"
+#line 719 "faustparser.y"
     { (yyval.exp) = boxLibrary((yyvsp[(3) - (4)].exp)); ;}
     break;
 
   case 167:
-#line 804 "faustparser.y"
+#line 720 "faustparser.y"
     { (yyval.exp) = boxWithLocalDef(boxEnvironment(),formatDefinitions((yyvsp[(3) - (4)].exp))); ;}
     break;
 
   case 168:
-#line 805 "faustparser.y"
+#line 721 "faustparser.y"
     { (yyval.exp) = boxWaveform(gGlobal->gWaveForm); gGlobal->gWaveForm.clear(); ;}
     break;
 
   case 169:
-#line 806 "faustparser.y"
+#line 722 "faustparser.y"
     { (yyval.exp) = boxRoute((yyvsp[(3) - (6)].exp), (yyvsp[(5) - (6)].exp), boxPar(boxInt(0),boxInt(0))); ;}
     break;
 
   case 170:
-#line 807 "faustparser.y"
+#line 723 "faustparser.y"
     { (yyval.exp) = boxRoute((yyvsp[(3) - (8)].exp), (yyvsp[(5) - (8)].exp), (yyvsp[(7) - (8)].exp)); ;}
     break;
 
   case 171:
-#line 808 "faustparser.y"
+#line 724 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 172:
-#line 809 "faustparser.y"
+#line 725 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 173:
-#line 810 "faustparser.y"
+#line 726 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 174:
-#line 811 "faustparser.y"
+#line 727 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 175:
-#line 812 "faustparser.y"
+#line 728 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 176:
-#line 813 "faustparser.y"
+#line 729 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 177:
-#line 814 "faustparser.y"
+#line 730 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 178:
-#line 815 "faustparser.y"
+#line 731 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 179:
-#line 816 "faustparser.y"
+#line 732 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 180:
-#line 817 "faustparser.y"
+#line 733 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 181:
-#line 818 "faustparser.y"
+#line 734 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 182:
-#line 820 "faustparser.y"
+#line 736 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 183:
-#line 821 "faustparser.y"
+#line 737 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 184:
-#line 822 "faustparser.y"
+#line 738 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 185:
-#line 823 "faustparser.y"
+#line 739 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 186:
-#line 825 "faustparser.y"
+#line 741 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 187:
-#line 826 "faustparser.y"
+#line 742 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 188:
-#line 829 "faustparser.y"
+#line 745 "faustparser.y"
     { (yyval.exp) = boxIdent(FAUSTtext); setUseProp((yyval.exp), FAUSTfilename, FAUSTlineno);  ;}
     break;
 
   case 189:
-#line 832 "faustparser.y"
+#line 748 "faustparser.y"
     { (yyval.exp) = tree(FAUSTtext); setUseProp((yyval.exp), FAUSTfilename, FAUSTlineno);  ;}
     break;
 
   case 190:
-#line 835 "faustparser.y"
+#line 751 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (1)].exp),gGlobal->nil); ;}
     break;
 
   case 191:
-#line 836 "faustparser.y"
+#line 752 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(3) - (3)].exp),(yyvsp[(1) - (3)].exp)); ;}
     break;
 
   case 192:
-#line 839 "faustparser.y"
+#line 755 "faustparser.y"
     {
                     // Strip trailing colon from keyword name
                     std::string name(FAUSTtext, strlen(FAUSTtext) - 1);
@@ -3401,288 +3317,288 @@ yyreduce:
     break;
 
   case 193:
-#line 846 "faustparser.y"
+#line 762 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (2)].exp), (yyvsp[(2) - (2)].exp)); ;}
     break;
 
   case 194:
-#line 849 "faustparser.y"
+#line 765 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (1)].exp), gGlobal->nil); ;}
     break;
 
   case 195:
-#line 850 "faustparser.y"
+#line 766 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(3) - (3)].exp), (yyvsp[(1) - (3)].exp)); ;}
     break;
 
   case 196:
-#line 853 "faustparser.y"
+#line 769 "faustparser.y"
     { (yyval.exp) = boxSeq((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 197:
-#line 854 "faustparser.y"
+#line 770 "faustparser.y"
     { (yyval.exp) = boxSplit((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 198:
-#line 855 "faustparser.y"
+#line 771 "faustparser.y"
     { (yyval.exp) = boxMerge((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 199:
-#line 856 "faustparser.y"
+#line 772 "faustparser.y"
     { (yyval.exp) = boxRec((yyvsp[(1) - (3)].exp),(yyvsp[(3) - (3)].exp)); ;}
     break;
 
   case 200:
-#line 857 "faustparser.y"
+#line 773 "faustparser.y"
     { (yyval.exp) = (yyvsp[(1) - (1)].exp); ;}
     break;
 
   case 201:
-#line 860 "faustparser.y"
+#line 776 "faustparser.y"
     { (yyval.exp) = tree(FAUSTtext); ;}
     break;
 
   case 202:
-#line 863 "faustparser.y"
+#line 779 "faustparser.y"
     { (yyval.exp) = unquote(FAUSTtext); ;}
     break;
 
   case 203:
-#line 866 "faustparser.y"
+#line 782 "faustparser.y"
     { (yyval.exp) = tree(FAUSTtext); ;}
     break;
 
   case 204:
-#line 867 "faustparser.y"
+#line 783 "faustparser.y"
     { (yyval.exp) = tree(FAUSTtext); ;}
     break;
 
   case 205:
-#line 873 "faustparser.y"
+#line 789 "faustparser.y"
     { (yyval.exp) = boxIPar((yyvsp[(3) - (8)].exp),(yyvsp[(5) - (8)].exp),(yyvsp[(7) - (8)].exp)); ;}
     break;
 
   case 206:
-#line 877 "faustparser.y"
+#line 793 "faustparser.y"
     { (yyval.exp) = boxISeq((yyvsp[(3) - (8)].exp),(yyvsp[(5) - (8)].exp),(yyvsp[(7) - (8)].exp)); ;}
     break;
 
   case 207:
-#line 881 "faustparser.y"
+#line 797 "faustparser.y"
     { (yyval.exp) = boxISum((yyvsp[(3) - (8)].exp),(yyvsp[(5) - (8)].exp),(yyvsp[(7) - (8)].exp)); ;}
     break;
 
   case 208:
-#line 885 "faustparser.y"
+#line 801 "faustparser.y"
     { (yyval.exp) = boxIProd((yyvsp[(3) - (8)].exp),(yyvsp[(5) - (8)].exp),(yyvsp[(7) - (8)].exp)); ;}
     break;
 
   case 209:
-#line 888 "faustparser.y"
+#line 804 "faustparser.y"
     { (yyval.exp) = boxInputs((yyvsp[(3) - (4)].exp)); ;}
     break;
 
   case 210:
-#line 891 "faustparser.y"
+#line 807 "faustparser.y"
     { (yyval.exp) = boxOutputs((yyvsp[(3) - (4)].exp)); ;}
     break;
 
   case 211:
-#line 897 "faustparser.y"
+#line 813 "faustparser.y"
     { (yyval.exp) = ffunction((yyvsp[(3) - (8)].exp),(yyvsp[(5) - (8)].exp),(yyvsp[(7) - (8)].exp)); ;}
     break;
 
   case 212:
-#line 901 "faustparser.y"
+#line 817 "faustparser.y"
     { (yyval.exp) = boxFConst((yyvsp[(3) - (7)].exp),(yyvsp[(4) - (7)].exp),(yyvsp[(6) - (7)].exp)); ;}
     break;
 
   case 213:
-#line 905 "faustparser.y"
+#line 821 "faustparser.y"
     { (yyval.exp) = boxFVar((yyvsp[(3) - (7)].exp),(yyvsp[(4) - (7)].exp),(yyvsp[(6) - (7)].exp)); ;}
     break;
 
   case 214:
-#line 909 "faustparser.y"
+#line 825 "faustparser.y"
     { (yyval.exp) = boxButton((yyvsp[(3) - (4)].exp)); ;}
     break;
 
   case 215:
-#line 912 "faustparser.y"
+#line 828 "faustparser.y"
     { (yyval.exp) = boxCheckbox((yyvsp[(3) - (4)].exp)); ;}
     break;
 
   case 216:
-#line 916 "faustparser.y"
+#line 832 "faustparser.y"
     { (yyval.exp) = boxVSlider((yyvsp[(3) - (12)].exp),(yyvsp[(5) - (12)].exp),(yyvsp[(7) - (12)].exp),(yyvsp[(9) - (12)].exp),(yyvsp[(11) - (12)].exp)); ;}
     break;
 
   case 217:
-#line 918 "faustparser.y"
+#line 834 "faustparser.y"
     { (yyval.exp) = buildVSliderFromKwargs((yyvsp[(3) - (6)].exp), (yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 218:
-#line 921 "faustparser.y"
+#line 837 "faustparser.y"
     { (yyval.exp) = boxHSlider((yyvsp[(3) - (12)].exp),(yyvsp[(5) - (12)].exp),(yyvsp[(7) - (12)].exp),(yyvsp[(9) - (12)].exp),(yyvsp[(11) - (12)].exp)); ;}
     break;
 
   case 219:
-#line 923 "faustparser.y"
+#line 839 "faustparser.y"
     { (yyval.exp) = buildHSliderFromKwargs((yyvsp[(3) - (6)].exp), (yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 220:
-#line 926 "faustparser.y"
+#line 842 "faustparser.y"
     { (yyval.exp) = boxNumEntry((yyvsp[(3) - (12)].exp),(yyvsp[(5) - (12)].exp),(yyvsp[(7) - (12)].exp),(yyvsp[(9) - (12)].exp),(yyvsp[(11) - (12)].exp)); ;}
     break;
 
   case 221:
-#line 928 "faustparser.y"
+#line 844 "faustparser.y"
     { (yyval.exp) = buildNumEntryFromKwargs((yyvsp[(3) - (6)].exp), (yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 222:
-#line 931 "faustparser.y"
+#line 847 "faustparser.y"
     { (yyval.exp) = boxVGroup((yyvsp[(3) - (6)].exp), (yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 223:
-#line 934 "faustparser.y"
+#line 850 "faustparser.y"
     { (yyval.exp) = boxHGroup((yyvsp[(3) - (6)].exp), (yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 224:
-#line 937 "faustparser.y"
+#line 853 "faustparser.y"
     { (yyval.exp) = boxTGroup((yyvsp[(3) - (6)].exp), (yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 225:
-#line 941 "faustparser.y"
+#line 857 "faustparser.y"
     { (yyval.exp) = boxVBargraph((yyvsp[(3) - (8)].exp),(yyvsp[(5) - (8)].exp),(yyvsp[(7) - (8)].exp)); ;}
     break;
 
   case 226:
-#line 943 "faustparser.y"
+#line 859 "faustparser.y"
     { (yyval.exp) = buildVBargraphFromKwargs((yyvsp[(3) - (6)].exp), (yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 227:
-#line 946 "faustparser.y"
+#line 862 "faustparser.y"
     { (yyval.exp) = boxHBargraph((yyvsp[(3) - (8)].exp),(yyvsp[(5) - (8)].exp),(yyvsp[(7) - (8)].exp)); ;}
     break;
 
   case 228:
-#line 948 "faustparser.y"
+#line 864 "faustparser.y"
     { (yyval.exp) = buildHBargraphFromKwargs((yyvsp[(3) - (6)].exp), (yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 229:
-#line 951 "faustparser.y"
+#line 867 "faustparser.y"
     { (yyval.exp) = boxSoundfile((yyvsp[(3) - (6)].exp),(yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 230:
-#line 957 "faustparser.y"
+#line 873 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (5)].exp),cons(cons((yyvsp[(2) - (5)].exp),cons((yyvsp[(2) - (5)].exp),cons((yyvsp[(2) - (5)].exp),cons((yyvsp[(2) - (5)].exp),gGlobal->nil)))), (yyvsp[(4) - (5)].exp))); ;}
     break;
 
   case 231:
-#line 958 "faustparser.y"
+#line 874 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (7)].exp),cons(cons((yyvsp[(2) - (7)].exp),cons((yyvsp[(4) - (7)].exp),cons((yyvsp[(4) - (7)].exp),cons((yyvsp[(4) - (7)].exp),gGlobal->nil)))), (yyvsp[(6) - (7)].exp))); ;}
     break;
 
   case 232:
-#line 959 "faustparser.y"
+#line 875 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (9)].exp),cons(cons((yyvsp[(2) - (9)].exp),cons((yyvsp[(4) - (9)].exp),cons((yyvsp[(6) - (9)].exp),cons((yyvsp[(6) - (9)].exp),gGlobal->nil)))), (yyvsp[(8) - (9)].exp))); ;}
     break;
 
   case 233:
-#line 960 "faustparser.y"
+#line 876 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (11)].exp),cons(cons((yyvsp[(2) - (11)].exp),cons((yyvsp[(4) - (11)].exp),cons((yyvsp[(6) - (11)].exp),cons((yyvsp[(8) - (11)].exp),gGlobal->nil)))), (yyvsp[(10) - (11)].exp))); ;}
     break;
 
   case 234:
-#line 962 "faustparser.y"
+#line 878 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (4)].exp),cons(cons((yyvsp[(2) - (4)].exp),cons((yyvsp[(2) - (4)].exp),cons((yyvsp[(2) - (4)].exp),cons((yyvsp[(2) - (4)].exp),gGlobal->nil)))), gGlobal->nil)); ;}
     break;
 
   case 235:
-#line 963 "faustparser.y"
+#line 879 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (6)].exp),cons(cons((yyvsp[(2) - (6)].exp),cons((yyvsp[(4) - (6)].exp),cons((yyvsp[(4) - (6)].exp),cons((yyvsp[(4) - (6)].exp),gGlobal->nil)))), gGlobal->nil)); ;}
     break;
 
   case 236:
-#line 964 "faustparser.y"
+#line 880 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (8)].exp),cons(cons((yyvsp[(2) - (8)].exp),cons((yyvsp[(4) - (8)].exp),cons((yyvsp[(6) - (8)].exp),cons((yyvsp[(6) - (8)].exp),gGlobal->nil)))), gGlobal->nil)); ;}
     break;
 
   case 237:
-#line 965 "faustparser.y"
+#line 881 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (10)].exp),cons(cons((yyvsp[(2) - (10)].exp),cons((yyvsp[(4) - (10)].exp),cons((yyvsp[(6) - (10)].exp),cons((yyvsp[(8) - (10)].exp),gGlobal->nil)))), gGlobal->nil)); ;}
     break;
 
   case 238:
-#line 968 "faustparser.y"
+#line 884 "faustparser.y"
     { (yyval.exp) = tree(FAUSTtext); ;}
     break;
 
   case 239:
-#line 971 "faustparser.y"
+#line 887 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (1)].exp),gGlobal->nil); ;}
     break;
 
   case 240:
-#line 972 "faustparser.y"
+#line 888 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(3) - (3)].exp),(yyvsp[(1) - (3)].exp)); ;}
     break;
 
   case 241:
-#line 975 "faustparser.y"
+#line 891 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(1) - (1)].exp),gGlobal->nil); ;}
     break;
 
   case 242:
-#line 976 "faustparser.y"
+#line 892 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(2) - (2)].exp),(yyvsp[(1) - (2)].exp)); ;}
     break;
 
   case 243:
-#line 980 "faustparser.y"
+#line 896 "faustparser.y"
     { (yyval.exp) = cons((yyvsp[(2) - (6)].exp),(yyvsp[(5) - (6)].exp)); ;}
     break;
 
   case 244:
-#line 983 "faustparser.y"
+#line 899 "faustparser.y"
     { (yyval.exp) = tree(0); ;}
     break;
 
   case 245:
-#line 984 "faustparser.y"
+#line 900 "faustparser.y"
     { (yyval.exp) = tree(1); ;}
     break;
 
   case 246:
-#line 987 "faustparser.y"
+#line 903 "faustparser.y"
     { (yyval.exp) = tree(0); ;}
     break;
 
   case 247:
-#line 988 "faustparser.y"
+#line 904 "faustparser.y"
     { (yyval.exp) = tree(1); ;}
     break;
 
   case 248:
-#line 989 "faustparser.y"
+#line 905 "faustparser.y"
     { (yyval.exp) = tree(2); ;}
     break;
 
 
 /* Line 1267 of yacc.c.  */
-#line 3686 "faustparser.cpp"
+#line 3602 "faustparser.cpp"
       default: break;
     }
   YY_SYMBOL_PRINT ("-> $$ =", yyr1[yyn], &yyval, &yyloc);
@@ -3896,6 +3812,6 @@ yyreturn:
 }
 
 
-#line 992 "faustparser.y"
+#line 908 "faustparser.y"
 
 
