@@ -33,6 +33,9 @@ void declareMetadata(Tree key, Tree value);
 void declareDefinitionMetadata(Tree id, Tree key, Tree value);
 void declareDoc(Tree t);
 
+// Inline all library imports in a DSP file, producing a self-contained source file
+std::string inlineLibraries(const std::string& filename);
+
 /**
  * Helper class used for additional DSP of library files needed in the parsing process.
 */

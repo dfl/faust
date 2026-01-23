@@ -522,3 +522,236 @@ void declareDoc(Tree t)
 {
 	gGlobal->gDocVector.push_back(t);
 }
+
+/**
+ * Read file content and return the resolved full path.
+ */
+static string readFileContent(const string& filename, string& fullpath)
+{
+    FILE* file = fopenSearch(filename.c_str(), fullpath);
+    if (!file) {
+        throw faustexception("ERROR : unable to open file " + filename + "\n");
+    }
+    fseek(file, 0, SEEK_END);
+    long size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+    string content(size, '\0');
+    fread(&content[0], 1, size, file);
+    fclose(file);
+    return content;
+}
+
+// Result of parsing import("file") or var = library("file")
+struct LibraryStatement {
+    string filename;
+    string prefix;      // text before keyword (e.g., "var = ")
+    bool   isLibrary;   // true for library(), false for import()
+    bool   found;
+};
+
+// Find keyword not preceded by alphanumeric or underscore
+static size_t findKeyword(const string& line, const char* keyword)
+{
+    size_t pos = line.find(keyword);
+    if (pos != string::npos && pos > 0 && (isalnum(line[pos - 1]) || line[pos - 1] == '_')) {
+        return string::npos;
+    }
+    return pos;
+}
+
+// Extract import/library statement from a line
+static LibraryStatement extractLibraryStatement(const string& line)
+{
+    LibraryStatement result = {"", "", false, false};
+
+    size_t libPos = findKeyword(line, "library");
+    size_t impPos = findKeyword(line, "import");
+
+    size_t pos;
+    size_t len;
+    if (libPos != string::npos && (impPos == string::npos || libPos < impPos)) {
+        pos = libPos; len = 7; result.isLibrary = true;
+    } else if (impPos != string::npos) {
+        pos = impPos; len = 6; result.isLibrary = false;
+    } else {
+        return result;
+    }
+
+    // Find ( after keyword, allowing only whitespace between
+    size_t paren = line.find('(', pos);
+    if (paren == string::npos) return result;
+    for (size_t i = pos + len; i < paren; i++) {
+        if (!isspace(line[i])) return result;
+    }
+
+    // Extract quoted filename
+    size_t q1 = line.find_first_of("\"'", paren);
+    if (q1 == string::npos) return result;
+    size_t q2 = line.find(line[q1], q1 + 1);
+    if (q2 == string::npos) return result;
+
+    result.filename = line.substr(q1 + 1, q2 - q1 - 1);
+    result.prefix = line.substr(0, pos);
+    result.found = true;
+    return result;
+}
+
+// Collected library info
+struct CollectedLibrary {
+    string filename;        // original filename
+    string content;
+    bool   usedAsImport;
+    bool   usedAsLibrary;
+};
+
+// Recursively collect all libraries (uses gGlobal->gAlreadyIncluded like -i option)
+static void collectLibrariesRec(const string& content, set<string>& inProgress,
+                                map<string, CollectedLibrary>& collected,
+                                vector<string>& order)
+{
+    istringstream stream(content);
+    string line;
+
+    while (getline(stream, line)) {
+        LibraryStatement stmt = extractLibraryStatement(line);
+        if (!stmt.found) continue;
+
+        string fullpath;
+        FILE* f = fopenSearch(stmt.filename.c_str(), fullpath);
+        if (!f) continue;
+        fclose(f);
+
+        // Skip circular dependencies
+        if (inProgress.count(fullpath)) continue;
+
+        // Already included? Just update usage flags
+        if (gGlobal->gAlreadyIncluded.count(fullpath)) {
+            if (collected.count(fullpath)) {
+                if (stmt.isLibrary) collected[fullpath].usedAsLibrary = true;
+                else                collected[fullpath].usedAsImport = true;
+            }
+            continue;
+        }
+
+        gGlobal->gAlreadyIncluded.insert(fullpath);
+        string libContent = readFileContent(stmt.filename, fullpath);
+
+        collected[fullpath] = {stmt.filename, libContent, !stmt.isLibrary, stmt.isLibrary};
+        order.push_back(fullpath);
+
+        inProgress.insert(fullpath);
+        collectLibrariesRec(libContent, inProgress, collected, order);
+        inProgress.erase(fullpath);
+    }
+}
+
+// Generate environment name from filename: "foo/bar.lib" -> "__lib_bar"
+static string getEnvName(const string& filename)
+{
+    size_t slash = filename.rfind('/');
+    size_t start = (slash != string::npos) ? slash + 1 : 0;
+    size_t dot = filename.rfind('.');
+    size_t end = (dot != string::npos && dot > start) ? dot : filename.size();
+    string name = filename.substr(start, end - start);
+    for (char& c : name) if (!isalnum(c)) c = '_';
+    return "__lib_" + name;
+}
+
+// Extract variable name from "  ba = " -> "ba"
+static string extractVarName(const string& prefix)
+{
+    size_t end = prefix.find_last_not_of(" \t=");
+    if (end == string::npos) return "";
+    size_t start = prefix.find_last_of(" \t", end);
+    return (start != string::npos) ? prefix.substr(start + 1, end - start) : prefix.substr(0, end + 1);
+}
+
+// Output content with library() replaced by environment refs, import() commented out
+static void outputWithReplacements(const string& content,
+                                   const map<string, CollectedLibrary>& collected,
+                                   set<string>& definedVars, ostream& out)
+{
+    istringstream stream(content);
+    string line;
+
+    while (getline(stream, line)) {
+        LibraryStatement stmt = extractLibraryStatement(line);
+        if (!stmt.found) {
+            out << line << endl;
+            continue;
+        }
+
+        string fullpath;
+        FILE* f = fopenSearch(stmt.filename.c_str(), fullpath);
+        if (!f) {
+            out << line << endl;
+            continue;
+        }
+        fclose(f);
+
+        if (stmt.isLibrary) {
+            string var = extractVarName(stmt.prefix);
+            if (!var.empty() && definedVars.count(var)) {
+                out << "// (duplicate skipped: " << var << ")" << endl;
+            } else {
+                if (!var.empty()) definedVars.insert(var);
+                out << stmt.prefix << getEnvName(stmt.filename) << ";" << endl;
+            }
+        } else {
+            out << "// (imported: " << stmt.filename << ")" << endl;
+        }
+    }
+}
+
+// Inline all library imports, producing a self-contained DSP file
+string inlineLibraries(const string& filename)
+{
+    stringstream out;
+    gGlobal->gAlreadyIncluded.clear();
+
+    string fullpath;
+    string mainContent = readFileContent(filename, fullpath);
+    gGlobal->gAlreadyIncluded.insert(fullpath);
+
+    // Pass 1: Collect all libraries
+    set<string> inProgress;
+    map<string, CollectedLibrary> collected;
+    vector<string> order;
+    inProgress.insert(fullpath);
+    collectLibrariesRec(mainContent, inProgress, collected, order);
+
+    // Header
+    out << "// Self-contained DSP file generated with -il option\n";
+    out << "// Original file: " << filename << "\n";
+    out << "// Inlined libraries: " << collected.size() << "\n\n";
+
+    set<string> definedVars;
+
+    // Pass 2a: Output imports (into top-level scope)
+    for (const auto& path : order) {
+        const CollectedLibrary& lib = collected.at(path);
+        if (lib.usedAsImport) {
+            out << "// ===== Imported: " << lib.filename << " =====\n";
+            outputWithReplacements(lib.content, collected, definedVars, out);
+            out << "// ===== End of: " << lib.filename << " =====\n\n";
+        }
+    }
+
+    // Pass 2b: Output library() as environments
+    for (const auto& path : order) {
+        const CollectedLibrary& lib = collected.at(path);
+        if (lib.usedAsLibrary) {
+            out << "// Library: " << lib.filename << "\n";
+            out << getEnvName(lib.filename) << " = environment {\n";
+            set<string> envVars;
+            outputWithReplacements(lib.content, collected, envVars, out);
+            out << "};\n\n";
+        }
+    }
+
+    // Main DSP
+    out << "// ===== Main DSP =====\n";
+    outputWithReplacements(mainContent, collected, definedVars, out);
+
+    return out.str();
+}

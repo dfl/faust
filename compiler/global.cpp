@@ -599,6 +599,7 @@ void global::reset()
     gPrintDocSwitch      = false;
     gArchFile            = "";
     gExportDSP           = false;
+    gInlineLibraries     = false;
 
     gTimeout = 120;  // Time out to abort compiler (in seconds)
 
@@ -1509,6 +1510,10 @@ bool global::processCmdline(int argc, const char* argv[])
             gExportDSP = true;
             i += 1;
 
+        } else if (isCmd(argv[i], "-il", "--inline-libraries")) {
+            gInlineLibraries = true;
+            i += 1;
+
         } else if (isCmd(argv[i], "-exp10", "--generate-exp10")) {
             gHasExp10 = true;
             i += 1;
@@ -2159,6 +2164,10 @@ string global::printHelp()
     sstr << tab
          << "-e        --export-dsp                  export expanded DSP (with all included "
             "libraries)."
+         << endl;
+    sstr << tab
+         << "-il       --inline-libraries            inline all library code in the output DSP "
+            "file (self-contained, readable source)."
          << endl;
     sstr << tab
          << "-uim      --user-interface-macros       add user interface macro definitions to the "

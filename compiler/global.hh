@@ -156,6 +156,7 @@ struct global {
     bool gPrintJSONSwitch;      // -json option
     bool gPrintDocSwitch;       // -mdoc option
     bool gExportDSP;            // -e option
+    bool gInlineLibraries;      // -inlibs option
 
     // code generation options
     bool gVectorSwitch;       // -vec option
