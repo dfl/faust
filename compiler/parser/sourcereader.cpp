@@ -403,6 +403,28 @@ Tree SourceReader::expandList(Tree ldef)
 	return expandRec(ldef, visited, gGlobal->nil);
 }
 
+// Collect dependencies from a Box expression
+static void collectDependencies(Tree t, std::set<std::string>& deps)
+{
+    // Check for Identifier
+    const char* name;
+    if (isBoxIdent(t, &name)) {
+        deps.insert(name);
+        return; // Identifiers are leaves in the dependency graph
+    }
+
+    // Recurse on branches
+    // Note: Most boxes are operators with branches.
+    // We don't need to distinguish types unless they hide dependencies (none do).
+    // isBoxIdent is the only payload we care about.
+    if (t) {
+        int arity = t->arity();
+        for (int i = 0; i < arity; i++) {
+            collectDependencies(t->branch(i), deps);
+        }
+    }
+}
+
 Tree SourceReader::expandRec(Tree ldef, set<string>& visited, Tree lresult)
 {
 	for (;!isNil(ldef); ldef = tl(ldef)) {
@@ -421,37 +443,106 @@ Tree SourceReader::expandRec(Tree ldef, set<string>& visited, Tree lresult)
 			const char* f = tree2str(fname);
 			if (visited.find(f) == visited.end()) {
 				visited.insert(f);
+				
+				// 1. Fully expand the imported file to get all definitions (flattened, forward order)
+                // We use a separate visited set for the recursion to avoid polluting the global one?
+                // Actually, duplicate imports within the file should be handled.
+                // Reusing 'visited' is correct to prevent cycles.
+                // Passing gGlobal->nil as accumulator to get a clean list of that file's defs.
+				Tree fullExpanded = expandRec(getList(f), visited, gGlobal->nil);
+                
+                // 2. Build Dependency Graph
+                // Map: Name -> (Definition, Dependencies)
+                struct DefInfo {
+                    Tree def;
+                    std::set<std::string> deps;
+                };
+                std::map<std::string, DefInfo> defMap;
+                std::vector<std::string> defOrder; // To preserve order
 
-				// Expand the imported file to get all definitions
-				Tree expanded = expandRec(getList(f), visited, gGlobal->nil);
+                for (Tree l = fullExpanded; !isNil(l); l = tl(l)) {
+                    Tree def = hd(l);
+                    const char* id;
+                     // def is (ident . body)
+                    if (isBoxIdent(hd(def), &id)) {
+                        defMap[id].def = def;
+                        collectDependencies(tl(def), defMap[id].deps);
+                        defOrder.push_back(id);
+                    }
+                }
 
-				// Build map of available definitions
-				map<string, Tree> defMap;
-				for (Tree l = expanded; !isNil(l); l = tl(l)) {
-					Tree def = hd(l);
-					const char* id;
-					if (isBoxIdent(hd(def), &id)) {
-						defMap[id] = def;
-					}
-				}
-
-				// Import only the requested definitions
+				// 3. Identify Roots and aliases
+				std::set<std::string> roots;
+				std::map<std::string, std::string> aliases;
+				
 				for (Tree n = names; !isNil(n); n = tl(n)) {
 					Tree pair = hd(n);
 					const char *orig, *alias;
-					if (!isNil(pair) && isBoxIdent(hd(pair), &orig) && isBoxIdent(tl(pair), &alias)) {
-						auto it = defMap.find(orig);
-						if (it != defMap.end()) {
-							Tree def = it->second;
-							if (string(orig) == string(alias)) {
-								lresult = cons(def, lresult);
-							} else {
-								// Alias: rename the definition
-								lresult = cons(cons(boxIdent(alias), tl(def)), lresult);
-							}
-						}
+					if (!isNil(pair) && isBoxIdent(hd(pair), &orig)) {
+                        roots.insert(orig);
+                        if (isBoxIdent(tl(pair), &alias)) {
+                            // Only record if alias is different
+                            if (std::string(orig) != std::string(alias)) {
+                                aliases[orig] = alias;
+                            }
+                        }
 					}
 				}
+
+                // 4. Compute Transitive Closure
+                std::set<std::string> keep;
+                std::list<std::string> queue;
+                
+                // Initialize queue with existing roots
+                for (const auto& r : roots) {
+                    if (defMap.count(r)) {
+                        keep.insert(r);
+                        queue.push_back(r);
+                    } else {
+                         // Warn or Error? For now silent or simple warning logic could go here.
+                         // But we'll trust the process to fail later if symbol missing.
+                    }
+                }
+
+                while(!queue.empty()) {
+                    std::string current = queue.front();
+                    queue.pop_front();
+                    
+                    for (const auto& dep : defMap[current].deps) {
+                        if (defMap.count(dep) && keep.find(dep) == keep.end()) {
+                            keep.insert(dep);
+                            queue.push_back(dep);
+                        }
+                    }
+                }
+
+				// 5. Generate Output
+                // We iterate defOrder (Forward: Helper, Main)
+                // But expandRec needs to PREPEND to lresult to maintain order.
+                // If we iterate Forward and cons:
+                //   H -> [H, ...]
+                //   M -> [M, H, ...] -> Reverse!
+                // So we must iterate defOrder in REVERSE to recover Forward order in lresult.
+                
+                for (auto it = defOrder.rbegin(); it != defOrder.rend(); ++it) {
+                    const std::string& name = *it;
+                    if (keep.count(name)) {
+                        Tree def = defMap[name].def;
+                        
+                        // Add original definition
+                        lresult = cons(def, lresult);
+                        
+                        // Handle Alias if this symbol was a Root and has an alias
+                        // (Only root symbols get aliased, internal definitions stay as is)
+                        if (aliases.count(name)) {
+                             // Create alias: Alias = Original;
+                             // def is (Original . Body). We want (Alias . Original).
+                             // We use Original as the body of the new definition.
+                             Tree aliasDef = cons(boxIdent(aliases[name].c_str()), boxIdent(name.c_str()));
+                             lresult = cons(aliasDef, lresult);
+                        }
+                    }
+                }
 			}
 		} else {
 			lresult = cons(d, lresult);
