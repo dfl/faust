@@ -28,6 +28,7 @@
 #include <iostream>
 #include <map>
 #include <list>
+#include <vector>
 #include <string>
 #include <sstream>
 
@@ -75,13 +76,14 @@ extern const char* FAUSTfilename;
 
 static bool standardArgList(Tree args)
 {
-	map<Tree, int> L;
-	while (isList(args)) {
-		if (!isBoxIdent(hd(args))) return false;
-		if (++L[hd(args)] > 1) return false;
-		args = tl(args);
-	}
-	return true;
+    map<Tree, int> L;
+
+    while (isList(args)) {
+        if (!isBoxIdent(hd(args))) return false;
+        if (++L[hd(args)] > 1) return false;
+        args = tl(args);
+    }
+    return true;
 }
 
 static string printPatternError(Tree symbol, Tree lhs1, Tree rhs1, Tree lhs2, Tree rhs2)

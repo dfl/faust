@@ -84,6 +84,8 @@ struct comp_str {
 
 typedef std::map<Tree, std::set<Tree>, comp_str> MetaDataSet;
 typedef std::map<Tree, std::set<Tree>>           FunMDSet;  // foo -> {(file/foo/key,value)...}
+typedef std::map<Tree, std::vector<Tree>>
+    DefParamMap;  // foo -> [nil, nil, def1, def2...] (nil = required, else default value)
 
 // Global outside of the global context
 extern std::vector<std::string> gWarningMessages;
@@ -102,6 +104,10 @@ struct global {
     // Metadata handling
     MetaDataSet gMetaDataSet;
     FunMDSet    gFunMDSet;
+
+    // Default parameters: maps function name to list of default values
+    // For foo(a, b=10, c=20), stores foo -> [nil, 10, 20]
+    DefParamMap gDefParamMap;
 
     // File handling
     std::string gFaustSuperSuperDirectory;

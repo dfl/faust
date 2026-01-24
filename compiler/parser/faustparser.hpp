@@ -322,7 +322,7 @@
 
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 typedef union YYSTYPE
-#line 103 "faustparser.y"
+#line 263 "faustparser.y"
 {
     Tree exp;
     char* str;

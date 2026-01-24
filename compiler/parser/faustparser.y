@@ -98,6 +98,89 @@ inline Tree unquote(char* str)
     //----------------------------------------------
 }
 
+// Default parameter helpers
+// defparam: cons(ident, defaultExpr) or cons(ident, nil) if no default
+
+// Process defparamlist: record defaults and return plain ident list for parser
+static Tree processDefParams(Tree defname, Tree defparamlist)
+{
+    // Reverse to declaration order and collect defaults
+    std::vector<std::pair<Tree, Tree>> params;  // (ident, default)
+    for (Tree p = defparamlist; !isNil(p); p = tl(p)) {
+        params.insert(params.begin(), {hd(hd(p)), tl(hd(p))});
+    }
+
+    std::vector<Tree> defaults;  // just the default values by position
+    Tree idents = gGlobal->nil;
+    bool sawDefault = false;
+
+    for (auto& [ident, defval] : params) {
+        if (!isNil(defval)) {
+            sawDefault = true;
+        } else if (sawDefault) {
+            throw faustexception(std::string(FAUSTfilename) + ":" + std::to_string(FAUSTlineno) +
+                               " : ERROR : non-default parameter after default parameter");
+        }
+        defaults.push_back(defval);
+        idents = cons(ident, idents);
+    }
+
+    if (sawDefault) {
+        gGlobal->gDefParamMap[defname] = defaults;
+    }
+    return idents;
+}
+
+// Helper to count list length
+static int listLen(Tree l) {
+    int n = 0;
+    for (; !isNil(l); l = tl(l)) n++;
+    return n;
+}
+
+// Expand function application with defaults if needed
+static Tree buildBoxApplWithDefaults(Tree fun, Tree revarglist)
+{
+    const char* name;
+    if (!isBoxIdent(fun, &name)) return buildBoxAppl(fun, revarglist);
+
+    auto it = gGlobal->gDefParamMap.find(fun);
+    if (it == gGlobal->gDefParamMap.end()) return buildBoxAppl(fun, revarglist);
+
+    const std::vector<Tree>& defaults = it->second;
+    int total = defaults.size();
+    int provided = listLen(revarglist);
+
+    // Count required params (those without defaults)
+    int required = 0;
+    for (const auto& d : defaults) if (isNil(d)) required++;
+
+    // Validate
+    std::string loc = std::string(FAUSTfilename) + ":" + std::to_string(FAUSTlineno);
+    if (provided < required) {
+        throw faustexception(loc + " : ERROR : " + name + " requires at least " +
+                           std::to_string(required) + " arguments, got " + std::to_string(provided));
+    }
+    if (provided > total) {
+        throw faustexception(loc + " : ERROR : " + name + " takes at most " +
+                           std::to_string(total) + " arguments, got " + std::to_string(provided));
+    }
+
+    if (provided == total) return buildBoxAppl(fun, revarglist);
+
+    // Need to fill in defaults: convert args to vector
+    std::vector<Tree> args;
+    for (Tree p = revarglist; !isNil(p); p = tl(p)) args.push_back(hd(p));
+
+    // Build result: positional args first, then defaults
+    Tree result = gGlobal->nil;
+    for (int i = 0; i < total; i++) {
+        Tree val = (i < provided) ? args[provided - 1 - i] : defaults[i];
+        result = cons(val, result);
+    }
+    return buildBoxAppl(fun, result);
+}
+
 %}
 
 %union {
@@ -285,6 +368,8 @@ inline Tree unquote(char* str)
 %type <exp> recinition
 
 %type <exp> params
+%type <exp> defparam
+%type <exp> defparamlist
 %type <exp> modentry
 %type <exp> modlist
 
@@ -448,7 +533,7 @@ lstattrval      : LSTTRUE                                { $$ = true; }
 docmtd          : BMETADATA name EMETADATA                { $$ = $2; }
                 ;
 
-definition      : defname LPAR arglist RPAR DEF expression ENDDEF  { $$ = cons($1,cons($3,$6)); setDefProp($1, FAUSTfilename, FAUSTlineno); }
+definition      : defname LPAR defparamlist RPAR DEF expression ENDDEF  { $$ = cons($1,cons(processDefParams($1,$3),$6)); setDefProp($1, FAUSTfilename, FAUSTlineno); }
                 | defname DEF expression ENDDEF                    { $$ = cons($1,cons(gGlobal->nil,$3));  setDefProp($1, FAUSTfilename, FAUSTlineno); }
                 | error ENDDEF                                     { $$ = gGlobal->nil; FAUSTerr++; }
                 ;
@@ -465,6 +550,14 @@ recname         : DELAY1 ident                          { $$=$2; }
 
 params          : ident                                   { $$ = cons($1,gGlobal->nil); }
                 | params PAR ident                        { $$ = cons($3,$1); }
+                ;
+
+defparam        : ident                                   { $$ = cons($1, gGlobal->nil); }
+                | ident DEF argument                      { $$ = cons($1, $3); }
+                ;
+
+defparamlist    : defparam                                { $$ = cons($1, gGlobal->nil); }
+                | defparamlist PAR defparam               { $$ = cons($3, $1); }
                 ;
 
 modentry        : uqstring                                { $$ = cons($1,gGlobal->nil); }
@@ -510,7 +603,7 @@ infixexp        : infixexp ADD infixexp     { $$ = boxSeq(boxPar($1,$3),boxAdd()
                 | infixexp EQ infixexp      { $$ = boxSeq(boxPar($1,$3),boxEQ()); }
                 | infixexp NE infixexp      { $$ = boxSeq(boxPar($1,$3),boxNE()); }
 
-                | infixexp LPAR arglist RPAR       { $$ = buildBoxAppl($1,$3); }
+                | infixexp LPAR arglist RPAR       { $$ = buildBoxApplWithDefaults($1,$3); }
                 | infixexp LCROC deflist RCROC     { $$ = boxModifLocalDef($1,formatDefinitions($3)); }
                 
                 | primitive                        { $$ = $1; }
