@@ -204,6 +204,8 @@ NSID     {ID}("::"{ID})*
 "outputs"     return OUTPUTS;
 
 "import"      return IMPORT;
+"from"        return FROM;
+"as"          return AS;
 "component"   return COMPONENT;
 "library"     return LIBRARY;
 "environment" return ENVIRONMENT;

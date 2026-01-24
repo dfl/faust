@@ -214,6 +214,8 @@ inline Tree unquote(char* str)
 %token LAPPLY
 
 %token IMPORT
+%token FROM
+%token AS
 %token COMPONENT
 %token LIBRARY
 %token ENVIRONMENT
@@ -287,6 +289,9 @@ inline Tree unquote(char* str)
 %type <exp> params
 %type <exp> modentry
 %type <exp> modlist
+
+%type <exp> importnames
+%type <exp> importname
 
 %type <exp> expression
 
@@ -398,6 +403,7 @@ number          : INT                           { $$ = boxInt(str2int(FAUSTtext)
                 ;
                             
 statement       : IMPORT LPAR uqstring RPAR ENDDEF           { $$ = importFile($3); }
+                | FROM uqstring IMPORT importnames ENDDEF    { $$ = selectiveImportFile($2, $4); }
                 | DECLARE name string  ENDDEF                { declareMetadata($2,$3); $$ = gGlobal->nil; }
                 | DECLARE name name string  ENDDEF           { declareDefinitionMetadata($2,$3,$4); $$ = gGlobal->nil; }
                 | definition                                 { $$ = $1; }
@@ -473,6 +479,14 @@ modentry        : uqstring                                { $$ = cons($1,gGlobal
 
 modlist         : modentry                                { $$ = cons($1,gGlobal->nil); }
                 | modlist PAR modentry                    { $$ = cons($3,$1); }
+                ;
+
+importnames     : importname                              { $$ = cons($1, gGlobal->nil); }
+                | importnames PAR importname              { $$ = cons($3, $1); }
+                ;
+
+importname      : ident                                   { $$ = cons($1, $1); }  /* name -> (name . name) */
+                | ident AS ident                          { $$ = cons($1, $3); }  /* name as alias -> (name . alias) */
                 ;
 
 expression      : expression WITH LBRAQ deflist RBRAQ    { $$ = boxWithLocalDef($1,formatDefinitions($4)); }

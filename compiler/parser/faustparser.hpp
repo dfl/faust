@@ -129,53 +129,55 @@
      DEF = 345,
      LAPPLY = 346,
      IMPORT = 347,
-     COMPONENT = 348,
-     LIBRARY = 349,
-     ENVIRONMENT = 350,
-     WAVEFORM = 351,
-     ROUTE = 352,
-     ENABLE = 353,
-     CONTROL = 354,
-     IPAR = 355,
-     ISEQ = 356,
-     ISUM = 357,
-     IPROD = 358,
-     INPUTS = 359,
-     OUTPUTS = 360,
-     STRING = 361,
-     FSTRING = 362,
-     IDENT = 363,
-     EXTRA = 364,
-     DECLARE = 365,
-     CASE = 366,
-     ARROW = 367,
-     ASSERTBOUNDS = 368,
-     LOWEST = 369,
-     HIGHEST = 370,
-     FLOATMODE = 371,
-     DOUBLEMODE = 372,
-     QUADMODE = 373,
-     FIXEDPOINTMODE = 374,
-     BDOC = 375,
-     EDOC = 376,
-     BEQN = 377,
-     EEQN = 378,
-     BDGM = 379,
-     EDGM = 380,
-     BLST = 381,
-     ELST = 382,
-     BMETADATA = 383,
-     EMETADATA = 384,
-     DOCCHAR = 385,
-     NOTICE = 386,
-     LISTING = 387,
-     LSTTRUE = 388,
-     LSTFALSE = 389,
-     LSTDEPENDENCIES = 390,
-     LSTMDOCTAGS = 391,
-     LSTDISTRIBUTED = 392,
-     LSTEQ = 393,
-     LSTQ = 394
+     FROM = 348,
+     AS = 349,
+     COMPONENT = 350,
+     LIBRARY = 351,
+     ENVIRONMENT = 352,
+     WAVEFORM = 353,
+     ROUTE = 354,
+     ENABLE = 355,
+     CONTROL = 356,
+     IPAR = 357,
+     ISEQ = 358,
+     ISUM = 359,
+     IPROD = 360,
+     INPUTS = 361,
+     OUTPUTS = 362,
+     STRING = 363,
+     FSTRING = 364,
+     IDENT = 365,
+     EXTRA = 366,
+     DECLARE = 367,
+     CASE = 368,
+     ARROW = 369,
+     ASSERTBOUNDS = 370,
+     LOWEST = 371,
+     HIGHEST = 372,
+     FLOATMODE = 373,
+     DOUBLEMODE = 374,
+     QUADMODE = 375,
+     FIXEDPOINTMODE = 376,
+     BDOC = 377,
+     EDOC = 378,
+     BEQN = 379,
+     EEQN = 380,
+     BDGM = 381,
+     EDGM = 382,
+     BLST = 383,
+     ELST = 384,
+     BMETADATA = 385,
+     EMETADATA = 386,
+     DOCCHAR = 387,
+     NOTICE = 388,
+     LISTING = 389,
+     LSTTRUE = 390,
+     LSTFALSE = 391,
+     LSTDEPENDENCIES = 392,
+     LSTMDOCTAGS = 393,
+     LSTDISTRIBUTED = 394,
+     LSTEQ = 395,
+     LSTQ = 396
    };
 #endif
 /* Tokens.  */
@@ -269,53 +271,55 @@
 #define DEF 345
 #define LAPPLY 346
 #define IMPORT 347
-#define COMPONENT 348
-#define LIBRARY 349
-#define ENVIRONMENT 350
-#define WAVEFORM 351
-#define ROUTE 352
-#define ENABLE 353
-#define CONTROL 354
-#define IPAR 355
-#define ISEQ 356
-#define ISUM 357
-#define IPROD 358
-#define INPUTS 359
-#define OUTPUTS 360
-#define STRING 361
-#define FSTRING 362
-#define IDENT 363
-#define EXTRA 364
-#define DECLARE 365
-#define CASE 366
-#define ARROW 367
-#define ASSERTBOUNDS 368
-#define LOWEST 369
-#define HIGHEST 370
-#define FLOATMODE 371
-#define DOUBLEMODE 372
-#define QUADMODE 373
-#define FIXEDPOINTMODE 374
-#define BDOC 375
-#define EDOC 376
-#define BEQN 377
-#define EEQN 378
-#define BDGM 379
-#define EDGM 380
-#define BLST 381
-#define ELST 382
-#define BMETADATA 383
-#define EMETADATA 384
-#define DOCCHAR 385
-#define NOTICE 386
-#define LISTING 387
-#define LSTTRUE 388
-#define LSTFALSE 389
-#define LSTDEPENDENCIES 390
-#define LSTMDOCTAGS 391
-#define LSTDISTRIBUTED 392
-#define LSTEQ 393
-#define LSTQ 394
+#define FROM 348
+#define AS 349
+#define COMPONENT 350
+#define LIBRARY 351
+#define ENVIRONMENT 352
+#define WAVEFORM 353
+#define ROUTE 354
+#define ENABLE 355
+#define CONTROL 356
+#define IPAR 357
+#define ISEQ 358
+#define ISUM 359
+#define IPROD 360
+#define INPUTS 361
+#define OUTPUTS 362
+#define STRING 363
+#define FSTRING 364
+#define IDENT 365
+#define EXTRA 366
+#define DECLARE 367
+#define CASE 368
+#define ARROW 369
+#define ASSERTBOUNDS 370
+#define LOWEST 371
+#define HIGHEST 372
+#define FLOATMODE 373
+#define DOUBLEMODE 374
+#define QUADMODE 375
+#define FIXEDPOINTMODE 376
+#define BDOC 377
+#define EDOC 378
+#define BEQN 379
+#define EEQN 380
+#define BDGM 381
+#define EDGM 382
+#define BLST 383
+#define ELST 384
+#define BMETADATA 385
+#define EMETADATA 386
+#define DOCCHAR 387
+#define NOTICE 388
+#define LISTING 389
+#define LSTTRUE 390
+#define LSTFALSE 391
+#define LSTDEPENDENCIES 392
+#define LSTMDOCTAGS 393
+#define LSTDISTRIBUTED 394
+#define LSTEQ 395
+#define LSTQ 396
 
 
 
@@ -331,7 +335,7 @@ typedef union YYSTYPE
     int numvariant;
 }
 /* Line 1529 of yacc.c.  */
-#line 335 "faustparser.hpp"
+#line 339 "faustparser.hpp"
 	YYSTYPE;
 # define yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1

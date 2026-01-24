@@ -330,6 +330,9 @@ LIBFAUST_API bool isBoxLibrary(Tree s, Tree& filename);
 Tree importFile(Tree filename);
 bool isImportFile(Tree s, Tree& filename);
 
+Tree selectiveImportFile(Tree filename, Tree names);
+bool isSelectiveImportFile(Tree s, Tree& filename, Tree& names);
+
 /*****************************************************************************
                              User Interface Elements
 *****************************************************************************/

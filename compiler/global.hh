@@ -397,6 +397,7 @@ struct global {
     Sym BOXCOMPONENT;
     Sym BOXLIBRARY;
     Sym IMPORTFILE;
+    Sym SELECTIVEIMPORTFILE;
     Sym BOXPRIM0;
     Sym BOXPRIM1;
     Sym BOXPRIM2;

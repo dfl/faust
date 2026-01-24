@@ -294,6 +294,7 @@ global::global()
     BOXCOMPONENT     = symbol("BoxComponent");
     BOXLIBRARY       = symbol("BoxLibrary");
     IMPORTFILE       = symbol("ImportFile");
+    SELECTIVEIMPORTFILE = symbol("SelectiveImportFile");
     BOXPRIM0         = symbol("BoxPrim0");
     BOXPRIM1         = symbol("BoxPrim1");
     BOXPRIM2         = symbol("BoxPrim2");

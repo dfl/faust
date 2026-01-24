@@ -176,9 +176,13 @@ static Tree addFunctionMetadata(Tree ldef, FunMDSet& M)
     for (; !isNil(ldef); ldef = tl(ldef)) {
         Tree def = hd(ldef);
         Tree fname;
+        Tree names;
         if (isNil(def)) {
             // skip null definitions produced by declarations
         } else if (isImportFile(def, fname)) {
+            lresult = cons(def, lresult);
+        } else if (isSelectiveImportFile(def, fname, names)) {
+            // Pass through selective imports unchanged
             lresult = cons(def, lresult);
         } else {
             Tree foo = hd(def);
@@ -403,14 +407,51 @@ Tree SourceReader::expandRec(Tree ldef, set<string>& visited, Tree lresult)
 {
 	for (;!isNil(ldef); ldef = tl(ldef)) {
 		Tree d = hd(ldef);
-		Tree fname;
+		Tree fname, names;
 		if (isNil(d)) {
-			// skill null definitions produced by declarations
+			// skip null definitions produced by declarations
 		} else if (isImportFile(d, fname)) {
 			const char* f = tree2str(fname);
 			if (visited.find(f) == visited.end()) {
 				visited.insert(f);
 				lresult = expandRec(getList(f), visited, lresult);
+			}
+		} else if (isSelectiveImportFile(d, fname, names)) {
+			// Handle: from "file" import name1, name2 as alias2;
+			const char* f = tree2str(fname);
+			if (visited.find(f) == visited.end()) {
+				visited.insert(f);
+
+				// Expand the imported file to get all definitions
+				Tree expanded = expandRec(getList(f), visited, gGlobal->nil);
+
+				// Build map of available definitions
+				map<string, Tree> defMap;
+				for (Tree l = expanded; !isNil(l); l = tl(l)) {
+					Tree def = hd(l);
+					const char* id;
+					if (isBoxIdent(hd(def), &id)) {
+						defMap[id] = def;
+					}
+				}
+
+				// Import only the requested definitions
+				for (Tree n = names; !isNil(n); n = tl(n)) {
+					Tree pair = hd(n);
+					const char *orig, *alias;
+					if (!isNil(pair) && isBoxIdent(hd(pair), &orig) && isBoxIdent(tl(pair), &alias)) {
+						auto it = defMap.find(orig);
+						if (it != defMap.end()) {
+							Tree def = it->second;
+							if (string(orig) == string(alias)) {
+								lresult = cons(def, lresult);
+							} else {
+								// Alias: rename the definition
+								lresult = cons(cons(boxIdent(alias), tl(def)), lresult);
+							}
+						}
+					}
+				}
 			}
 		} else {
 			lresult = cons(d, lresult);
@@ -438,12 +479,16 @@ Tree formatDefinitions(Tree rldef)
     map<Tree, list<Tree> >::iterator p;
     Tree ldef2 = gGlobal->nil;
     Tree file;
+    Tree names;
 
     // Collects the definitions in a dictionnary
     while (!isNil(rldef)) {
         Tree def = hd(rldef);
         rldef = tl(rldef);
         if (isImportFile(def, file)) {
+            ldef2 = cons(def,ldef2);
+        } else if (isSelectiveImportFile(def, file, names)) {
+            // Pass through selective imports unchanged
             ldef2 = cons(def,ldef2);
         } else if (!isNil(def)) {
             //cout << " def : " << *def << endl;

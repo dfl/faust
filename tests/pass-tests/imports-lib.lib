@@ -1,0 +1,4 @@
+// Test library for import tests
+myconst = 42;
+double(x) = x * 2;
+triple(x) = x * 3;

@@ -1,0 +1,5 @@
+// Library with dependencies
+helper = 10;
+dep(x) = x * helper;
+main = dep : *(2);
+unused = 12345; // Should not be imported

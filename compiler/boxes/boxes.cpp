@@ -584,6 +584,15 @@ bool isImportFile(Tree s, Tree& filename)
     return isTree(s, gGlobal->IMPORTFILE, filename);
 }
 
+Tree selectiveImportFile(Tree filename, Tree names)
+{
+    return tree(gGlobal->SELECTIVEIMPORTFILE, filename, names);
+}
+bool isSelectiveImportFile(Tree s, Tree& filename, Tree& names)
+{
+    return isTree(s, gGlobal->SELECTIVEIMPORTFILE, filename, names);
+}
+
 /*****************************************************************************
                             External Primitive Boxes (n -> 1)
 *****************************************************************************/
