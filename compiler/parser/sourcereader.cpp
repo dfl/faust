@@ -666,15 +666,75 @@ static string extractVarName(const string& prefix)
     return (start != string::npos) ? prefix.substr(start + 1, end - start) : prefix.substr(0, end + 1);
 }
 
+// Extract definition name from a line like "foo = ..." or "bar(x) = ..."
+// Returns empty string if line is not a definition
+static string extractDefinitionName(const string& line)
+{
+    // Skip leading whitespace
+    size_t start = line.find_first_not_of(" \t");
+    if (start == string::npos) return "";
+
+    // Skip comments and special statements
+    if (line[start] == '/' || line.substr(start, 7) == "import(" ||
+        line.substr(start, 8) == "library(" || line.substr(start, 7) == "declare") {
+        return "";
+    }
+
+    // Find '=' that's not '=='
+    size_t eq = line.find('=', start);
+    if (eq == string::npos || (eq + 1 < line.size() && line[eq + 1] == '=')) return "";
+
+    // Extract name (everything before '=' or '(')
+    size_t nameEnd = line.find_first_of("(=", start);
+    if (nameEnd == string::npos || nameEnd == start) return "";
+
+    string name = line.substr(start, nameEnd - start);
+    // Trim trailing whitespace from name
+    size_t trimEnd = name.find_last_not_of(" \t");
+    if (trimEnd != string::npos) name = name.substr(0, trimEnd + 1);
+
+    // Validate: name should be alphanumeric/underscore
+    for (char c : name) {
+        if (!isalnum(c) && c != '_') return "";
+    }
+    return name;
+}
+
+// Check if a definition name is used (always true if tree-shaking disabled)
+static bool isDefinitionUsed(const string& name)
+{
+    if (name.empty()) return true;  // Not a definition, include it
+    if (gGlobal->gUsedDefinitions.empty()) return true;  // No tracking, include all
+    return gGlobal->gUsedDefinitions.count(name) > 0;
+}
+
 // Output content with library() replaced by environment refs, import() commented out
+// Filters out unused definitions when tree-shaking is enabled
 static void outputWithReplacements(const string& content,
                                    const map<string, CollectedLibrary>& collected,
                                    set<string>& definedVars, ostream& out)
 {
     istringstream stream(content);
     string line;
+    bool skipping = false;  // Currently skipping an unused definition
 
     while (getline(stream, line)) {
+        // Check if this line starts a new definition
+        string defName = extractDefinitionName(line);
+        if (!defName.empty()) {
+            skipping = !isDefinitionUsed(defName);
+        }
+
+        // Skip lines of unused definitions
+        if (skipping) {
+            // Check if definition ends (line ends with ';')
+            size_t lastNonSpace = line.find_last_not_of(" \t");
+            if (lastNonSpace != string::npos && line[lastNonSpace] == ';') {
+                skipping = false;
+            }
+            continue;
+        }
+
         LibraryStatement stmt = extractLibraryStatement(line);
         if (!stmt.found) {
             out << line << endl;
@@ -723,7 +783,11 @@ string inlineLibraries(const string& filename)
     // Header
     out << "// Self-contained DSP file generated with -il option\n";
     out << "// Original file: " << filename << "\n";
-    out << "// Inlined libraries: " << collected.size() << "\n\n";
+    out << "// Inlined libraries: " << collected.size() << "\n";
+    if (!gGlobal->gUsedDefinitions.empty()) {
+        out << "// Tree-shaking: enabled (" << gGlobal->gUsedDefinitions.size() << " definitions used)\n";
+    }
+    out << "\n";
 
     set<string> definedVars;
 

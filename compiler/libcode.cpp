@@ -1362,21 +1362,6 @@ static void* createFactoryAux1(void* arg)
         gGlobal->parseSourceFiles();
 
         /****************************************************************
-         2.1 - possibly inline libraries and return (before evaluation)
-         *****************************************************************/
-        if (gGlobal->gInlineLibraries) {
-            // Get the main DSP file
-            string mainFile = gGlobal->gInputFiles.front();
-            // Generate inlined DSP source
-            string inlinedDSP = inlineLibraries(mainFile);
-            // Write to output file
-            ofstream out(gOutpath.c_str());
-            out << inlinedDSP;
-            out.close();
-            return nullptr;
-        }
-
-        /****************************************************************
          3 - evaluate 'process' definition
         *****************************************************************/
         int  numInputs;
@@ -1387,7 +1372,20 @@ static void* createFactoryAux1(void* arg)
         }
 
         /****************************************************************
-         3.1 - possibly expand the DSP and return
+         3.1 - possibly inline libraries with tree-shaking and return
+         *****************************************************************/
+        if (gGlobal->gInlineLibraries) {
+            string mainFile = gGlobal->gInputFiles.front();
+            // gUsedDefinitions was populated during evaluation
+            string inlinedDSP = inlineLibraries(mainFile);
+            ofstream out(gOutpath.c_str());
+            out << inlinedDSP;
+            out.close();
+            return nullptr;
+        }
+
+        /****************************************************************
+         3.2 - possibly expand the DSP and return
          *****************************************************************/
         if (gGlobal->gExportDSP) {
             ofstream out(gOutpath.c_str());

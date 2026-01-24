@@ -121,7 +121,8 @@ struct global {
     std::string              gImportFilename;
     std::string              gOutputFile;
     std::string              gArchFile;         // -a option
-    std::set<std::string>    gAlreadyIncluded;  // to keep track of already injected files
+    std::set<std::string>    gAlreadyIncluded;   // to keep track of already injected files
+    std::set<std::string>    gUsedDefinitions;  // to track definitions used during evaluation (-il)
 
     // compilation options
     bool        gDetailsSwitch;   // -d option

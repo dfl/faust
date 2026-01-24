@@ -1383,6 +1383,14 @@ static Tree evalIdDef(Tree id, Tree visited, Tree lenv)
         }
     }
 
+    // Track used definitions for -il tree-shaking
+    if (gGlobal->gInlineLibraries) {
+        const char* idName;
+        if (isBoxIdent(id, &idName)) {
+            gGlobal->gUsedDefinitions.insert(idName);
+        }
+    }
+
     // Check that it is not a recursive definition
     Tree p = cons(id, lenv);
     // Set the definition name property
